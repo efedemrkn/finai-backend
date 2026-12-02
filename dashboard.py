@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = "https://finai-backend-1.onrender.com"
 
 st.set_page_config(
     page_title="Akıllı Kişisel Finans & Karar Destek Paneli | Haydar Efe Demirkan",
