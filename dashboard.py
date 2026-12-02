@@ -210,6 +210,10 @@ if "user_info" not in st.session_state:
     st.session_state.user_info = None
 if "last_xai_results" not in st.session_state:
     st.session_state.last_xai_results = []
+if "expenses_cache" not in st.session_state:
+    st.session_state.expenses_cache = []
+if "ocr_result" not in st.session_state:
+    st.session_state.ocr_result = None
 
 def get_headers():
     return {"Authorization": f"Bearer {st.session_state.token}"}
@@ -348,20 +352,20 @@ if not st.session_state.token:
             </p>
             <div class="feature-pill">
                 <div class="feature-title">🧠 Açıklanabilir Yapay Zeka (XAI) & NLP Ayrıştırıcı</div>
-                <div class="feature-desc">Serbest metin veya toplu fiş girişlerini güven skoruyla otomatik kategorize eder.</div>
+                <div class="feature-desc">Serbest metin, fiş görseli (OCR) veya CSV/Excel ekstreleri güven skoruyla sınıflandırır.</div>
             </div>
             <div class="feature-pill" style="border-left-color: #34D399;">
                 <div class="feature-title">🚨 Z-Score Anomali & Sabit Gider Dedektörü</div>
                 <div class="feature-desc">Olağandışı harcama sapmalarını ve tekrarlayan abonelik yüklerini anında tespit eder.</div>
             </div>
             <div class="feature-pill" style="border-left-color: #FBBF24;">
-                <div class="feature-title">🎛️ 'What-If' Tasarruf Simülatörü & 50/30/20 Dengesi</div>
-                <div class="feature-desc">Ay sonu bütçe tahmini ve kategori bazlı tasarruf senaryoları oluşturur.</div>
+                <div class="feature-title">🎛️ 'What-If' Tasarruf & Hedef Birikim Motoru</div>
+                <div class="feature-desc">Ay sonu bütçe tahmini, kategori kesinti senaryoları ve birikim süresi projeksiyonu sunar.</div>
             </div>
             <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #232732;">
                 <span class="tech-tag">⚡ Python & FastAPI</span>
                 <span class="tech-tag">🤖 Scikit-Learn NLP</span>
-                <span class="tech-tag">🔐 JWT Güvenlik</span>
+                <span class="tech-tag">📸 RapidOCR</span>
                 <span class="tech-tag">📊 Plotly Analitik</span>
             </div>
         </div>
@@ -382,7 +386,7 @@ if not st.session_state.token:
             with st.form("login_form"):
                 username = st.text_input("Kullanıcı Adı", placeholder="Örn: efe")
                 password = st.text_input("Şifre", type="password", placeholder="••••••••")
-                submit_login = st.form_submit_button("Sisteme Giriş Yap", use_container_width=True)
+                submit_login = st.form_submit_button("Sisteme Giriş Yap", width="stretch")
 
                 if submit_login:
                     try:
@@ -401,7 +405,7 @@ if not st.session_state.token:
                         st.error("Backend API sunucusuna bağlanılamadı! Lütfen FastAPI sunucusunu kontrol edin.")
 
             st.markdown("<div style='text-align:center; color:#6B7280; font-size:0.78rem; margin: 8px 0;'>— veya sunum için tek tıkla —</div>", unsafe_allow_html=True)
-            if st.button("⚡ Demo Hesabıyla Hızlı Giriş (efe)", use_container_width=True):
+            if st.button("⚡ Demo Hesabıyla Hızlı Giriş (efe)", width="stretch"):
                 try:
                     res = requests.post(f"{API_URL}/login", data={"username": "efe", "password": "123"})
                     if res.status_code == 200:
@@ -419,7 +423,7 @@ if not st.session_state.token:
                 new_fullname = st.text_input("Ad Soyad", placeholder="Örn: Haydar Efe Demirkan")
                 new_username = st.text_input("Kullanıcı Adı", placeholder="Kullanıcı adı belirleyin")
                 new_password = st.text_input("Şifre", type="password", placeholder="Şifre belirleyin")
-                submit_reg = st.form_submit_button("Hesabı Oluştur", use_container_width=True)
+                submit_reg = st.form_submit_button("Hesabı Oluştur", width="stretch")
 
                 if submit_reg:
                     res = requests.post(
@@ -456,7 +460,7 @@ else:
                 placeholder="Örn: Starbucks kahve 145 TL\nveya toplu: Migros 450, Shell 850",
                 height=80
             )
-            add_btn = st.form_submit_button("Yapay Zeka ile Analiz Et & Kaydet", use_container_width=True)
+            add_btn = st.form_submit_button("Yapay Zeka ile Analiz Et & Kaydet", width="stretch")
             if add_btn and raw_input:
                 res = requests.post(
                     f"{API_URL}/expenses/smart",
@@ -468,6 +472,40 @@ else:
                     st.rerun()
                 else:
                     st.error(res.json().get("detail", "Hata oluştu."))
+
+        with st.expander("📸 Fiş Fotoğrafından Oku (OCR)"):
+            uploaded_receipt = st.file_uploader("Fiş görseli seçin", type=["jpg", "jpeg", "png"], key="receipt_ocr_uploader")
+            if uploaded_receipt is not None and st.button("Fişi Tara", width="stretch"):
+                with st.spinner("Fiş okunuyor..."):
+                    files = {"file": (uploaded_receipt.name, uploaded_receipt.getvalue(), uploaded_receipt.type)}
+                    ocr_res = requests.post(f"{API_URL}/ocr/scan", files=files, headers=get_headers())
+                    if ocr_res.status_code == 200:
+                        st.session_state.ocr_result = ocr_res.json()
+                        st.success("Fiş okundu!")
+                    else:
+                        st.error("Fiş okunurken hata oluştu.")
+
+            if st.session_state.ocr_result:
+                o_res = st.session_state.ocr_result
+                st.markdown(f"""
+                <div class="xai-badge">
+                    <b>{o_res.get('description', 'Fiş')}</b> — ₺{float(o_res.get('amount', 0.0)):,.2f}<br>
+                    Kategori: <b style="color:#818CF8;">{o_res.get('category', 'Diğer')}</b> • Güven: <b>%{o_res.get('confidence', 0.0)}</b>
+                </div>
+                """, unsafe_allow_html=True)
+                if st.button("Fişi Harcama Olarak Kaydet", width="stretch"):
+                    ocr_payload = {
+                        "description": o_res.get("description", "Fiş Harcaması"),
+                        "amount": float(o_res.get("amount", 0.0)),
+                        "category": o_res.get("category", "Diğer"),
+                    }
+                    save_ocr = requests.post(f"{API_URL}/expenses", json=ocr_payload, headers=get_headers())
+                    if save_ocr.status_code in (200, 201):
+                        st.session_state.ocr_result = None
+                        st.success("Fiş harcamalara eklendi!")
+                        st.rerun()
+                    else:
+                        st.error("Fiş kaydedilemedi.")
 
         if st.session_state.last_xai_results:
             st.markdown("<div style='font-size:0.72rem; color:#9CA3AF; font-weight:700; margin-top:6px;'>🧠 SON XAI SINIFLANDIRMA RAPORU</div>", unsafe_allow_html=True)
@@ -483,7 +521,7 @@ else:
         st.markdown("### 🎯 Aylık Bütçe Limiti")
         current_budget = float(user.get("monthly_budget", 15000.0))
         new_budget = st.number_input("Hedef Limit (₺)", min_value=500.0, value=current_budget, step=500.0)
-        if st.button("Bütçe Hedefini Uygula", use_container_width=True):
+        if st.button("Bütçe Hedefini Uygula", width="stretch"):
             res = requests.put(
                 f"{API_URL}/users/budget",
                 json={"monthly_budget": new_budget},
@@ -496,16 +534,18 @@ else:
 
         st.markdown("---")
         st.markdown("### 🎛️ Sunum Kontrolleri")
-        if st.button("🎲 Demo Verisi Ekle (+45 Kayıt)", use_container_width=True):
+        if st.button("🎲 Demo Verisi Ekle (+45 Kayıt)", width="stretch"):
             res = requests.post(f"{API_URL}/demo/seed", headers=get_headers())
             if res.status_code == 200:
                 st.success("Sunum verileri eklendi!")
                 st.rerun()
 
-        if st.button("🚪 Güvenli Çıkış", use_container_width=True):
+        if st.button("🚪 Güvenli Çıkış", width="stretch"):
             st.session_state.token = None
             st.session_state.user_info = None
             st.session_state.last_xai_results = []
+            st.session_state.expenses_cache = []
+            st.session_state.ocr_result = None
             st.rerun()
 
     # --- API VERİLERİNİ ÇEK ---
@@ -515,6 +555,7 @@ else:
     if summary_res.status_code == 200 and expenses_res.status_code == 200:
         summary = summary_res.json()
         expenses_list = expenses_res.json()
+        st.session_state["expenses_cache"] = expenses_list
 
         col_banner, col_report = st.columns([4, 1.2])
         with col_banner:
@@ -543,7 +584,7 @@ else:
                 data=html_report.encode("utf-8"),
                 file_name=f"Finans_Karar_Destek_Raporu_{datetime.now().strftime('%Y%m%d')}.html",
                 mime="text/html",
-                use_container_width=True
+                width="stretch"
             )
 
         st.markdown("<br>", unsafe_allow_html=True)
@@ -631,7 +672,7 @@ else:
                             margin=dict(t=20, b=20, l=10, r=10),
                             legend=dict(orientation="h", yanchor="bottom", y=-0.25)
                         )
-                        st.plotly_chart(fig_pie, use_container_width=True)
+                        st.plotly_chart(fig_pie, width="stretch")
 
                 with col_g2:
                     st.markdown("#### 🧭 Bütçe Kullanım & Risk Göstergesi")
@@ -663,7 +704,7 @@ else:
                         margin=dict(t=30, b=10, l=20, r=20),
                         height=330
                     )
-                    st.plotly_chart(fig_gauge, use_container_width=True)
+                    st.plotly_chart(fig_gauge, width="stretch")
 
                 col_b1, col_b2 = st.columns(2)
 
@@ -689,7 +730,7 @@ else:
                             height=290,
                             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
                         )
-                        st.plotly_chart(fig_bar, use_container_width=True)
+                        st.plotly_chart(fig_bar, width="stretch")
 
                 with col_b2:
                     st.markdown("#### 📅 Haftalık Harcama Yoğunluğu (Gün Bazlı)")
@@ -710,10 +751,10 @@ else:
                             margin=dict(t=20, b=20, l=10, r=10),
                             height=290
                         )
-                        st.plotly_chart(fig_week, use_container_width=True)
+                        st.plotly_chart(fig_week, width="stretch")
 
         # ==========================================
-        # SEKME 2: WHAT-IF SİMÜLATÖRÜ, ANOMALİ & SABİT GİDERLER
+        # SEKME 2: WHAT-IF SİMÜLATÖRÜ, ANOMALİ, SABİT GİDER & HEDEF MOTORU
         # ==========================================
         with tab2:
             col_sim, col_anom = st.columns([1.15, 1])
@@ -729,7 +770,8 @@ else:
 
                     cat_current = cat_breakdown[target_cat]
                     saved_so_far = round(cat_current * (cut_pct / 100), 2)
-                    projected_saving = round((saved_so_far / summary["days_passed"]) * summary["days_in_month"], 2)
+                    days_passed = max(1, summary["days_passed"])
+                    projected_saving = round((saved_so_far / days_passed) * summary["days_in_month"], 2)
                     new_projected_total = round(summary["projected_end_of_month"] - projected_saving, 2)
 
                     st.markdown(f"""
@@ -739,9 +781,9 @@ else:
                             💰 Ay Sonu Ekstra Tasarruf: +₺{projected_saving:,.2f}
                         </div>
                         <div style="font-size:0.92rem; color:#E5E7EB;">
-                            • Mevcut Ay Sonu Tahmini: <b>₺{summary['projected_end_of_month']:,.2f}</b><br>
-                            • Simülasyon Sonrası Yeni Tahmin: <b style="color:#34D399;">₺{new_projected_total:,.2f}</b><br>
-                            • Yıllık Projeksiyonda Net Kazanç: <b style="color:#818CF8;">₺{projected_saving * 12:,.2f}</b>
+- Mevcut Ay Sonu Tahmini: <b>₺{summary['projected_end_of_month']:,.2f}</b><br>
+- Simülasyon Sonrası Yeni Tahmin: <b style="color:#34D399;">₺{new_projected_total:,.2f}</b><br>
+- Yıllık Projeksiyonda Net Kazanç: <b style="color:#818CF8;">₺{projected_saving * 12:,.2f}</b>
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -785,8 +827,48 @@ else:
                 else:
                     st.success("✅ Bu ay istatistiksel sapma sınırını aşan olağandışı bir harcama tespit edilmedi.")
 
+            st.markdown("---")
+            st.markdown("### 🎯 Hedef & Birikim Süresi Motoru")
+            with st.form("goal_simulator_form"):
+                g_title = st.text_input("Hedef Adı", placeholder="Örn: Yeni Ekipman / Yedek Akçe")
+                gc1, gc2, gc3 = st.columns(3)
+                g_target = gc1.number_input("Hedef Tutar (₺)", min_value=100.0, step=500.0, value=15000.0)
+                g_current = gc2.number_input("Mevcut Birikim (₺)", min_value=0.0, step=250.0, value=2500.0)
+                g_extra = gc3.number_input("Aylık Ek Katkı (₺)", min_value=0.0, step=250.0, value=500.0)
+
+                gc4, gc5 = st.columns(2)
+                avg_inc = gc4.number_input("Ort. Aylık Gelir (₺)", min_value=0.0, step=500.0, value=20000.0)
+                avg_exp = gc5.number_input("Ort. Aylık Gider (₺)", min_value=0.0, step=500.0, value=float(summary.get("projected_end_of_month", 0.0)))
+
+                submitted_goal = st.form_submit_button("Hedef Süresini Hesapla", width="stretch")
+
+            if submitted_goal and g_title:
+                goal_payload = {
+                    "title": g_title,
+                    "target_amount": g_target,
+                    "current_amount": g_current,
+                    "monthly_contribution": g_extra,
+                }
+                g_res = requests.post(
+                    f"{API_URL}/goals/simulate",
+                    json=goal_payload,
+                    params={"avg_monthly_income": avg_inc, "avg_monthly_expense": avg_exp},
+                    headers=get_headers(),
+                )
+                if g_res.status_code == 200:
+                    g_data = g_res.json()
+                    st.progress(min(1.0, float(g_data["progress_percent"]) / 100.0))
+                    st.write(
+                        f"**İlerleme:** %{g_data['progress_percent']} | "
+                        f"**Kalan:** ₺{g_data['remaining_amount']:,.2f} | "
+                        f"**Net Aylık Birikim Kapasitesi:** ₺{g_data['net_monthly_saving_capacity']:,.2f}"
+                    )
+                    st.info(g_data["status_message"])
+                else:
+                    st.error("Hedef süresi hesaplanırken hata oluştu.")
+
         # ==========================================
-        # SEKME 3: İŞLEM DEFTERİ & YÖNETİM
+        # SEKME 3: İŞLEM DEFTERİ, EKSTRE & ASİSTAN
         # ==========================================
         with tab3:
             st.markdown("### 🧾 Kurumsal İşlem Defteri & Veri Yönetimi")
@@ -808,7 +890,7 @@ else:
                         data=csv_data,
                         file_name=f"Finans_Ekstre_{datetime.now().strftime('%Y%m%d')}.csv",
                         mime="text/csv",
-                        use_container_width=True
+                        width="stretch"
                     )
 
                 filtered = df_manage.copy()
@@ -822,7 +904,7 @@ else:
                 display_df["is_ai_categorized"] = display_df["is_ai_categorized"].apply(lambda x: "🤖 AI NLP" if x else "✍️ Manuel")
                 display_df.columns = ["ID", "Tarih", "Açıklama", "Kategori", "Tutar (₺)", "Kaynak"]
 
-                st.dataframe(display_df, use_container_width=True, hide_index=True)
+                st.dataframe(display_df, width="stretch", hide_index=True)
 
                 st.markdown("#### 🗑️ Hatalı İşlem Kaydını Sil")
                 col_del1, col_del2 = st.columns([1, 3])
@@ -839,3 +921,48 @@ else:
                             st.error("Belirtilen ID'ye ait kayıt bulunamadı.")
             else:
                 st.info("Henüz kayıtlı harcama bulunmuyor.")
+
+            st.markdown("---")
+            st.subheader("📄 Banka Ekstresi İçe Aktarma Sihirbazı (CSV / XLSX)")
+            stmt_file = st.file_uploader("Ekstre dosyası seç", type=["csv", "xlsx", "xls"], key="stmt_uploader")
+            if stmt_file is not None and st.button("Ekstreyi Analiz Et"):
+                files = {"file": (stmt_file.name, stmt_file.getvalue(), stmt_file.type or "text/csv")}
+                res = requests.post(f"{API_URL}/statements/parse", files=files, headers=get_headers())
+                if res.status_code == 200:
+                    parsed_rows = res.json().get("rows", [])
+                    st.session_state["parsed_statement"] = parsed_rows
+                    st.success(f"{len(parsed_rows)} işlem otomatik kategorize edildi.")
+                    st.dataframe(parsed_rows, width="stretch")
+                else:
+                    st.error(res.json().get("detail", "Ekstre okunamadı."))
+
+            if "parsed_statement" in st.session_state and st.session_state["parsed_statement"]:
+                if st.button("Analiz Edilen Satırları Harcamalara Kaydet"):
+                    saved_count = 0
+                    for row in st.session_state["parsed_statement"]:
+                        payload = {
+                            "description": row["description"],
+                            "amount": row["amount"],
+                            "category": row["category"],
+                        }
+                        r = requests.post(f"{API_URL}/expenses", json=payload, headers=get_headers())
+                        if r.status_code in (200, 201):
+                            saved_count += 1
+                    st.success(f"{saved_count} işlem harcamalara eklendi!")
+                    del st.session_state["parsed_statement"]
+                    st.rerun()
+
+            st.markdown("---")
+            st.subheader("🤖 Doğal Dilli Finans Asistanı")
+            user_q = st.text_input("Harcamalarınla ilgili bir soru sor", placeholder="Örn: En çok neye harcadım?")
+            if st.button("Asistana Sor") and user_q:
+                current_expenses = st.session_state.get("expenses_cache", [])
+                ask_res = requests.post(
+                    f"{API_URL}/assistant/ask",
+                    json={"question": user_q, "expenses": current_expenses},
+                    headers=get_headers(),
+                )
+                if ask_res.status_code == 200:
+                    st.info(ask_res.json().get("answer", ""))
+                else:
+                    st.error("Asistan yanıt veremedi.")

@@ -1,5 +1,5 @@
 import re
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, File, HTTPException, UploadFile, status
 from .analytics import generate_financial_analysis
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
@@ -189,3 +189,22 @@ def get_analytics_summary(
 ):
     expenses = db.query(models.Expense).filter(models.Expense.owner_id == current_user.id).all()
     return generate_financial_analysis(expenses, current_user.monthly_budget)
+from app.assistant import answer_finance_question, parse_statement_file
+
+
+@app.post("/statements/parse")
+async def parse_statement_endpoint(file: UploadFile = File(...)):
+    contents = await file.read()
+    try:
+        df = parse_statement_file(contents, file.filename or "statement.csv")
+        return {"rows": df.to_dict(orient="records"), "count": len(df)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/assistant/ask")
+def ask_assistant_endpoint(payload: dict):
+    question = str(payload.get("question", ""))
+    expenses = payload.get("expenses", [])
+    answer = answer_finance_question(question, expenses)
+    return {"answer": answer}

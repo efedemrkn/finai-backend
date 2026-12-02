@@ -165,3 +165,44 @@ def generate_financial_analysis(expenses: List[models.Expense], monthly_budget: 
         "days_passed": current_day,
         "days_in_month": days_in_month
     }
+def calculate_goal_projection(
+    target_amount: float,
+    current_amount: float,
+    avg_monthly_income: float,
+    avg_monthly_expense: float,
+    extra_monthly_contribution: float = 0.0,
+) -> dict:
+    remaining = max(0.0, target_amount - current_amount)
+    progress_percent = (
+        min(100.0, (current_amount / target_amount) * 100)
+        if target_amount > 0
+        else 100.0
+    )
+    monthly_capacity = (avg_monthly_income - avg_monthly_expense) + extra_monthly_contribution
+
+    if remaining <= 0:
+        return {
+            "remaining_amount": 0.0,
+            "net_monthly_saving_capacity": round(monthly_capacity, 2),
+            "estimated_months": 0.0,
+            "progress_percent": 100.0,
+            "status_message": "Hedefe ulaşıldı!",
+        }
+
+    if monthly_capacity <= 0:
+        return {
+            "remaining_amount": round(remaining, 2),
+            "net_monthly_saving_capacity": round(monthly_capacity, 2),
+            "estimated_months": None,
+            "progress_percent": round(progress_percent, 1),
+            "status_message": "Aylık net birikim kapasitesi pozitif değil. Giderleri azaltmak veya aylık katkı eklemek gerekiyor.",
+        }
+
+    months_needed = remaining / monthly_capacity
+    return {
+        "remaining_amount": round(remaining, 2),
+        "net_monthly_saving_capacity": round(monthly_capacity, 2),
+        "estimated_months": round(months_needed, 1),
+        "progress_percent": round(progress_percent, 1),
+        "status_message": f"Mevcut hızla yaklaşık {months_needed:.1f} ay içinde hedefe ulaşabilirsin.",
+    }

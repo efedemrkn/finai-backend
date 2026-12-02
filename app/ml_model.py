@@ -51,6 +51,7 @@ TRAIN_DATA = [
     ("Udemy online kurs kitap", "Eğitim"),
 ]
 
+
 class SmartExpenseEngine:
     def __init__(self):
         self.model = make_pipeline(TfidfVectorizer(), MultinomialNB())
@@ -62,7 +63,7 @@ class SmartExpenseEngine:
         self.model.fit(texts, labels)
 
     def predict_with_confidence(self, description: str):
-        cleaned_text = re.sub(r'\d+([.,]\d+)?', '', description).strip()
+        cleaned_text = re.sub(r"\d+(?:[.,]\d+)?", "", description).strip()
         if not cleaned_text:
             return "Diğer", 50.0
         probs = self.model.predict_proba([cleaned_text])[0]
@@ -76,17 +77,25 @@ class SmartExpenseEngine:
         return category
 
     def parse_raw_text(self, raw_text: str):
-        numbers = re.findall(r'\d+(?:[.,]\d+)?', raw_text)
-        if not numbers:
+        # Önce kuruşlu/ondalıklı ifadeleri ara, yoksa tüm sayıları al
+        decimal_matches = re.findall(r"\d+[.,]\d+", raw_text)
+        all_numbers = re.findall(r"\d+(?:[.,]\d+)?", raw_text)
+
+        if not all_numbers:
             raise ValueError(f"'{raw_text}' içinde geçerli tutar bulunamadı.")
-        
-        amount = float(numbers[-1].replace(',', '.'))
-        desc = re.sub(r'\d+(?:[.,]\d+)?', '', raw_text)
-        desc = re.sub(r'\b(tl|TL|lira|₺)\b', '', desc).strip()
+
+        chosen_num = decimal_matches[-1] if decimal_matches else all_numbers[-1]
+        amount = float(chosen_num.replace(",", "."))
+
+        desc = re.sub(r"\d+(?:[.,]\d+)?", "", raw_text)
+        desc = re.sub(r"\b(tl|lira|₺)\b", "", desc, flags=re.IGNORECASE)
+        desc = re.sub(r"\s+", " ", desc).strip()
+
         if not desc:
             desc = "Genel Harcama"
-            
+
         category, confidence = self.predict_with_confidence(desc)
         return desc, amount, category, confidence
+
 
 engine = SmartExpenseEngine()
