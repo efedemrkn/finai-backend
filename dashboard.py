@@ -212,18 +212,42 @@ if "last_xai_results" not in st.session_state:
     st.session_state.last_xai_results = []
 if "expenses_cache" not in st.session_state:
     st.session_state.expenses_cache = []
+if "incomes_cache" not in st.session_state:
+    st.session_state.incomes_cache = []
 if "ocr_result" not in st.session_state:
     st.session_state.ocr_result = None
 
 def get_headers():
     return {"Authorization": f"Bearer {st.session_state.token}"}
 
-def build_executive_html_report(user_name: str, summary: dict) -> str:
+def local_goal_simulation(target_amount: float, current_amount: float, avg_income: float, avg_expense: float, extra_contrib: float) -> dict:
+    remaining = max(0.0, target_amount - current_amount)
+    progress = min(100.0, (current_amount / target_amount) * 100) if target_amount > 0 else 100.0
+    capacity = (avg_income - avg_expense) + extra_contrib
+    if remaining <= 0:
+        msg = "Hedefe ulaşıldı!"
+        months = 0.0
+    elif capacity <= 0:
+        msg = "Aylık net birikim kapasitesi pozitif değil. Giderleri azaltmak veya aylık katkı eklemek gerekiyor."
+        months = None
+    else:
+        months = round(remaining / capacity, 1)
+        msg = f"Mevcut hızla yaklaşık {months:.1f} ay içinde hedefe ulaşabilirsin."
+    return {
+        "remaining_amount": round(remaining, 2),
+        "net_monthly_saving_capacity": round(capacity, 2),
+        "estimated_months": months,
+        "progress_percent": round(progress, 1),
+        "status_message": msg,
+    }
+
+def build_executive_html_report(user_name: str, summary: dict, cashflow: dict) -> str:
     cat_rows = "".join([
         f"<tr><td style='padding:8px;border-bottom:1px solid #e2e8f0;'>{k}</td><td style='padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:bold;'>₺{v:,.2f}</td></tr>"
         for k, v in summary.get("category_breakdown", {}).items()
     ])
     insight_items = "".join([f"<li style='margin-bottom:8px;'>{i}</li>" for i in summary.get("insights", [])])
+    forecast = summary.get("next_month_forecast", {})
     return f"""
     <!DOCTYPE html>
     <html lang="tr">
@@ -254,8 +278,8 @@ def build_executive_html_report(user_name: str, summary: dict) -> str:
         </div>
         <div class="grid">
             <div class="box"><div class="label">Bu Ay Toplam Harcama</div><div class="val">₺{summary['total_this_month']:,.2f}</div></div>
-            <div class="box"><div class="label">Ay Sonu AI Tahmini</div><div class="val">₺{summary['projected_end_of_month']:,.2f}</div></div>
-            <div class="box"><div class="label">Finansal Sağlık Skoru</div><div class="val">{summary['health_score']} / 100</div></div>
+            <div class="box"><div class="label">Gelecek Ay Tahmini</div><div class="val">₺{forecast.get('predicted_amount', summary['projected_end_of_month']):,.2f}</div></div>
+            <div class="box"><div class="label">Net Nakit Akışı</div><div class="val">₺{cashflow.get('net_cashflow', 0.0):,.2f}</div></div>
         </div>
         <h3>🧠 Yapay Zeka Yönetici Özeti & Bulgular</h3>
         <ul>{insight_items}</ul>
@@ -348,24 +372,24 @@ if not st.session_state.token:
                 👨‍💻 Geliştirici: <b>Haydar Efe Demirkan</b>
             </div>
             <p style="color: #9CA3AF; font-size: 0.93rem; line-height: 1.6; margin-bottom: 22px;">
-                Harcama verilerini Doğal Dil İşleme (NLP) ile anlamlandıran, istatistiksel sapmaları yakalayan ve geleceğe dönük bütçe projeksiyonları üreten yapay zeka tabanlı karar destek sistemi.
+                Harcama ve gelir verilerini Doğal Dil İşleme (NLP) ile anlamlandıran, nakit akışı ve bütçe uyarıları üreten ve gelecek ay gider projeksiyonları sunan yapay zeka tabanlı karar destek sistemi.
             </p>
             <div class="feature-pill">
                 <div class="feature-title">🧠 Açıklanabilir Yapay Zeka (XAI) & NLP Ayrıştırıcı</div>
                 <div class="feature-desc">Serbest metin, fiş görseli (OCR) veya CSV/Excel ekstreleri güven skoruyla sınıflandırır.</div>
             </div>
             <div class="feature-pill" style="border-left-color: #34D399;">
-                <div class="feature-title">🚨 Z-Score Anomali & Sabit Gider Dedektörü</div>
-                <div class="feature-desc">Olağandışı harcama sapmalarını ve tekrarlayan abonelik yüklerini anında tespit eder.</div>
+                <div class="feature-title">💰 Gelir, Nakit Akışı & Bütçe Uyarı Motoru</div>
+                <div class="feature-desc">Net nakit akışı, tasarruf oranı ve %80 / %100 bütçe eşiği uyarılarını anlık sunar.</div>
             </div>
             <div class="feature-pill" style="border-left-color: #FBBF24;">
-                <div class="feature-title">🎛️ 'What-If' Tasarruf & Hedef Birikim Motoru</div>
-                <div class="feature-desc">Ay sonu bütçe tahmini, kategori kesinti senaryoları ve birikim süresi projeksiyonu sunar.</div>
+                <div class="feature-title">🔮 Gelecek Ay Tahmini & 'What-If' Simülatörü</div>
+                <div class="feature-desc">Geçmiş trende dayalı gelecek ay gider tahmini, kategori kesinti simülasyonu ve hedef süresi sunar.</div>
             </div>
             <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #232732;">
                 <span class="tech-tag">⚡ Python & FastAPI</span>
                 <span class="tech-tag">🤖 Scikit-Learn NLP</span>
-                <span class="tech-tag">📸 RapidOCR</span>
+                <span class="tech-tag">📸 OCR & Ekstre</span>
                 <span class="tech-tag">📊 Plotly Analitik</span>
             </div>
         </div>
@@ -473,6 +497,30 @@ else:
                 else:
                     st.error(res.json().get("detail", "Hata oluştu."))
 
+        with st.expander("💵 Gelir Kaydı Ekle"):
+            with st.form("quick_income_form", clear_on_submit=True):
+                inc_source = st.text_input("Gelir Kaynağı", placeholder="Örn: Burs / Freelance / Maaş")
+                inc_amount = st.number_input("Tutar (₺)", min_value=1.0, step=100.0, value=1000.0)
+                inc_cat = st.selectbox("Gelir Kategorisi", ["Maaş / Burs", "Freelance", "Ek Gelir", "Yatırım", "Genel Gelir"])
+                inc_rec = st.checkbox("Düzenli Aylık Gelir", value=True)
+                inc_btn = st.form_submit_button("Geliri Kaydet", width="stretch")
+                if inc_btn and inc_source.strip():
+                    inc_res = requests.post(
+                        f"{API_URL}/incomes",
+                        json={
+                            "source": inc_source.strip(),
+                            "amount": float(inc_amount),
+                            "category": inc_cat,
+                            "is_recurring": bool(inc_rec),
+                        },
+                        headers=get_headers(),
+                    )
+                    if inc_res.status_code in (200, 201):
+                        st.success("Gelir eklendi!")
+                        st.rerun()
+                    else:
+                        st.error(inc_res.json().get("detail", "Gelir kaydedilemedi."))
+
         with st.expander("📸 Fiş Fotoğrafından Oku (OCR)"):
             uploaded_receipt = st.file_uploader("Fiş görseli seçin", type=["jpg", "jpeg", "png"], key="receipt_ocr_uploader")
             if uploaded_receipt is not None and st.button("Fişi Tara", width="stretch"):
@@ -545,6 +593,7 @@ else:
             st.session_state.user_info = None
             st.session_state.last_xai_results = []
             st.session_state.expenses_cache = []
+            st.session_state.incomes_cache = []
             st.session_state.ocr_result = None
             st.rerun()
 
@@ -552,9 +601,29 @@ else:
     summary_res = requests.get(f"{API_URL}/analytics/summary", headers=get_headers())
     expenses_res = requests.get(f"{API_URL}/expenses", headers=get_headers())
 
+    cashflow_data = {
+        "total_income": 0.0,
+        "recurring_income": 0.0,
+        "total_expense": 0.0,
+        "net_cashflow": 0.0,
+        "savings_rate": 0.0,
+        "income_count": 0,
+        "expense_count": 0,
+    }
+    try:
+        cf_res = requests.get(f"{API_URL}/cashflow/summary", headers=get_headers())
+        if cf_res.status_code == 200:
+            cashflow_data = cf_res.json()
+        inc_res = requests.get(f"{API_URL}/incomes", headers=get_headers())
+        if inc_res.status_code == 200:
+            st.session_state.incomes_cache = inc_res.json()
+    except Exception:
+        pass
+
     if summary_res.status_code == 200 and expenses_res.status_code == 200:
         summary = summary_res.json()
         expenses_list = expenses_res.json()
+        incomes_list = st.session_state.incomes_cache
         st.session_state["expenses_cache"] = expenses_list
 
         col_banner, col_report = st.columns([4, 1.2])
@@ -578,7 +647,7 @@ else:
 
         with col_report:
             st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
-            html_report = build_executive_html_report(user.get("full_name", "Kullanıcı"), summary)
+            html_report = build_executive_html_report(user.get("full_name", "Kullanıcı"), summary, cashflow_data)
             st.download_button(
                 label="📄 Yönetici Raporu Al",
                 data=html_report.encode("utf-8"),
@@ -594,10 +663,13 @@ else:
         badge_class = "kpi-sub-red" if change > 0 else "kpi-sub-green"
         sign = "+" if change > 0 else ""
 
-        proj = summary["projected_end_of_month"]
-        budget = summary["monthly_budget"]
-        proj_class = "kpi-sub-red" if proj > budget else "kpi-sub-indigo"
-        proj_text = "Bütçe aşım riski" if proj > budget else "Lineer AI Tahmini"
+        forecast_obj = summary.get("next_month_forecast", {})
+        next_pred = float(forecast_obj.get("predicted_amount", summary["projected_end_of_month"]))
+        next_trend = forecast_obj.get("trend", "Dengeli")
+
+        net_cf = float(cashflow_data.get("net_cashflow", 0.0))
+        cf_class = "kpi-sub-green" if net_cf >= 0 else "kpi-sub-red"
+        sav_rate = float(cashflow_data.get("savings_rate", 0.0))
 
         rem = summary["remaining_budget"]
         rem_class = "kpi-sub-green" if rem >= 0 else "kpi-sub-red"
@@ -613,19 +685,19 @@ else:
                 <div class="{badge_class}">{sign}%{change} geçen aya göre</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-title">AY SONU TAHMİNİ</div>
-                <div class="kpi-value">₺{proj:,.0f}</div>
-                <div class="{proj_class}">🔮 {proj_text}</div>
+                <div class="kpi-title">GELECEK AY TAHMİNİ</div>
+                <div class="kpi-value">₺{next_pred:,.0f}</div>
+                <div class="kpi-sub-indigo">🔮 {next_trend}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">NET NAKİT AKIŞI</div>
+                <div class="kpi-value">₺{net_cf:,.0f}</div>
+                <div class="{cf_class}">💰 Tasarruf Oranı: %{sav_rate}</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-title">KALAN BÜTÇE</div>
                 <div class="kpi-value">₺{rem:,.0f}</div>
                 <div class="{rem_class}">Kullanım: %{summary['budget_usage_pct']}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-title">50/30/20 İHTİYAÇ ORANI</div>
-                <div class="kpi-value">%{summary.get('needs_pct', 0)}<span style="font-size:0.95rem; color:#6B7280;"> / %{summary.get('wants_pct', 0)}</span></div>
-                <div class="kpi-sub-indigo">⚖️ Zorunlu / İstek Dengesi</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-title">FİNANSAL SAĞLIK SKORU</div>
@@ -635,11 +707,25 @@ else:
         </div>
         """, unsafe_allow_html=True)
 
+        # --- AKILLI BÜTÇE UYARI ŞERİDİ ---
+        budget_alerts = summary.get("budget_alerts", [])
+        for alert in budget_alerts:
+            lvl = alert.get("level", "info")
+            msg_text = f"**{alert.get('title', 'Bildirim')}:** {alert.get('message', '')}"
+            if lvl == "critical":
+                st.error(msg_text)
+            elif lvl == "warning":
+                st.warning(msg_text)
+            elif lvl == "success":
+                st.success(msg_text)
+            else:
+                st.info(msg_text)
+
         # --- 3 PROFESYONEL SEKME ---
         tab1, tab2, tab3 = st.tabs([
             "📊 Yönetici Özeti & Davranış Analitiği",
             "🔮 AI Simülasyonu, Anomali & Sabit Giderler",
-            "🧾 İşlem Defteri & Yönetim"
+            "🧾 İşlem Defteri, Gelir & Asistan"
         ])
 
         # ==========================================
@@ -827,6 +913,23 @@ else:
                 else:
                     st.success("✅ Bu ay istatistiksel sapma sınırını aşan olağandışı bir harcama tespit edilmedi.")
 
+                st.markdown("<br>", unsafe_allow_html=True)
+                st.markdown("### 🔮 Gelecek Ay Tahmin Detayı")
+                if forecast_obj.get("predicted_amount", 0.0) > 0:
+                    st.markdown(f"""
+                    <div class="sim-result-box">
+                        <div style="font-size:0.8rem; color:#A5B4FC; font-weight:700; margin-bottom:6px;">{forecast_obj.get('method', 'Trend Analizi').upper()}</div>
+                        <div style="font-size:1.25rem; font-weight:700; color:#F9FAFB; margin-bottom:6px;">
+                            Tahmini Gider: ₺{float(forecast_obj.get('predicted_amount', 0.0)):,.2f}
+                        </div>
+                        <div style="font-size:0.86rem; color:#D1D5DB;">
+                            Aralık: <b>₺{float(forecast_obj.get('lower_bound', 0.0)):,.2f} – ₺{float(forecast_obj.get('upper_bound', 0.0)):,.2f}</b> • Eğilim: <b>{next_trend}</b>
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                else:
+                    st.info("Gelecek ay tahmini için henüz yeterli harcama verisi bulunmuyor.")
+
             st.markdown("---")
             st.markdown("### 🎯 Hedef & Birikim Süresi Motoru")
             with st.form("goal_simulator_form"):
@@ -837,40 +940,77 @@ else:
                 g_extra = gc3.number_input("Aylık Ek Katkı (₺)", min_value=0.0, step=250.0, value=500.0)
 
                 gc4, gc5 = st.columns(2)
-                avg_inc = gc4.number_input("Ort. Aylık Gelir (₺)", min_value=0.0, step=500.0, value=20000.0)
+                default_inc = float(cashflow_data.get("total_income") or 20000.0)
+                avg_inc = gc4.number_input("Ort. Aylık Gelir (₺)", min_value=0.0, step=500.0, value=default_inc)
                 avg_exp = gc5.number_input("Ort. Aylık Gider (₺)", min_value=0.0, step=500.0, value=float(summary.get("projected_end_of_month", 0.0)))
 
                 submitted_goal = st.form_submit_button("Hedef Süresini Hesapla", width="stretch")
 
             if submitted_goal and g_title:
-                goal_payload = {
-                    "title": g_title,
-                    "target_amount": g_target,
-                    "current_amount": g_current,
-                    "monthly_contribution": g_extra,
-                }
-                g_res = requests.post(
-                    f"{API_URL}/goals/simulate",
-                    json=goal_payload,
-                    params={"avg_monthly_income": avg_inc, "avg_monthly_expense": avg_exp},
-                    headers=get_headers(),
-                )
-                if g_res.status_code == 200:
-                    g_data = g_res.json()
-                    st.progress(min(1.0, float(g_data["progress_percent"]) / 100.0))
-                    st.write(
-                        f"**İlerleme:** %{g_data['progress_percent']} | "
-                        f"**Kalan:** ₺{g_data['remaining_amount']:,.2f} | "
-                        f"**Net Aylık Birikim Kapasitesi:** ₺{g_data['net_monthly_saving_capacity']:,.2f}"
+                g_data = None
+                try:
+                    g_res = requests.post(
+                        f"{API_URL}/goals/simulate",
+                        json={
+                            "title": g_title,
+                            "target_amount": g_target,
+                            "current_amount": g_current,
+                            "monthly_contribution": g_extra,
+                        },
+                        params={"avg_monthly_income": avg_inc, "avg_monthly_expense": avg_exp},
+                        headers=get_headers(),
+                        timeout=8,
                     )
-                    st.info(g_data["status_message"])
-                else:
-                    st.error("Hedef süresi hesaplanırken hata oluştu.")
+                    if g_res.status_code == 200:
+                        g_data = g_res.json()
+                except Exception:
+                    g_data = None
+
+                if g_data is None:
+                    g_data = local_goal_simulation(g_target, g_current, avg_inc, avg_exp, g_extra)
+
+                st.progress(min(1.0, float(g_data["progress_percent"]) / 100.0))
+                st.write(
+                    f"**İlerleme:** %{g_data['progress_percent']} | "
+                    f"**Kalan:** ₺{g_data['remaining_amount']:,.2f} | "
+                    f"**Net Aylık Birikim Kapasitesi:** ₺{g_data['net_monthly_saving_capacity']:,.2f}"
+                )
+                st.info(g_data["status_message"])
 
         # ==========================================
-        # SEKME 3: İŞLEM DEFTERİ, EKSTRE & ASİSTAN
+        # SEKME 3: İŞLEM DEFTERİ, GELİR, EKSTRE & ASİSTAN
         # ==========================================
         with tab3:
+            st.markdown("### 💵 Gelir Kayıtları & Nakit Akışı")
+            c_cf1, c_cf2, c_cf3 = st.columns(3)
+            c_cf1.metric("Toplam Gelir", f"₺{float(cashflow_data.get('total_income', 0.0)):,.2f}")
+            c_cf2.metric("Düzenli Gelir", f"₺{float(cashflow_data.get('recurring_income', 0.0)):,.2f}")
+            c_cf3.metric("Net Nakit Akışı", f"₺{float(cashflow_data.get('net_cashflow', 0.0)):,.2f}")
+
+            if incomes_list:
+                df_inc = pd.DataFrame(incomes_list)
+                df_inc["created_at"] = pd.to_datetime(df_inc["created_at"]).dt.strftime("%d.%m.%Y %H:%M")
+                df_inc["is_recurring"] = df_inc["is_recurring"].apply(lambda x: "🔁 Aylık" if x else "⚡ Tek Seferlik")
+                inc_view = df_inc[["id", "created_at", "source", "category", "amount", "is_recurring"]]
+                inc_view.columns = ["ID", "Tarih", "Gelir Kaynağı", "Kategori", "Tutar (₺)", "Tür"]
+                st.dataframe(inc_view, width="stretch", hide_index=True)
+
+                col_idel1, col_idel2 = st.columns([1, 3])
+                with col_idel1:
+                    del_inc_id = st.number_input("Silinecek Gelir ID", min_value=1, step=1, key="del_inc_id_input")
+                with col_idel2:
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    if st.button("Seçili Gelir Kaydını Sil", key="del_inc_btn"):
+                        d_res = requests.delete(f"{API_URL}/incomes/{int(del_inc_id)}", headers=get_headers())
+                        if d_res.status_code == 200:
+                            st.success(f"#{int(del_inc_id)} numaralı gelir silindi!")
+                            st.rerun()
+                        else:
+                            st.error("Belirtilen ID'ye ait gelir bulunamadı.")
+            else:
+                st.info("Henüz kayıtlı gelir bulunmuyor. Sol menüdeki 'Gelir Kaydı Ekle' alanından ekleyebilirsin.")
+
+            st.markdown("---")
             st.markdown("### 🧾 Kurumsal İşlem Defteri & Veri Yönetimi")
             if expenses_list:
                 df_manage = pd.DataFrame(expenses_list)

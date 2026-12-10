@@ -5,8 +5,8 @@
 FastAPI ve Streamlit tabanlı, harcama verilerini analiz eden, kategori tahminleri üreten ve bütçe/birikim kararlarını destekleyen yapay zeka destekli kişisel finans uygulaması.
 
 ## Canlı Ortamlar
-- **Canlı Panel (Streamlit Cloud):** `[https://finai-backend-qx5g8sn4efcrrpklpwjstf.streamlit.app](https://finai-backend-qx5g8sn4efcrrpklpwjstf.streamlit.app)`
-- **Backend API (Render):** `[https://finai-backend-1.onrender.com](https://finai-backend-1.onrender.com)` (Swagger dokümantasyonu: `/docs`)
+- **Canlı Panel (Streamlit Cloud):** [https://finai-backend-qx5g8sn4efcrrpklpwjstf.streamlit.app](https://finai-backend-qx5g8sn4efcrrpklpwjstf.streamlit.app)
+- **Backend API (Render):** [https://finai-backend-1.onrender.com](https://finai-backend-1.onrender.com) (Swagger dokümantasyonu: `/docs`)
 
 ## Öne Çıkan Özellikler
 - **Akıllı NLP & XAI Sınıflandırma:** Tekli veya toplu harcama metinlerini kategorize etme ve güven skoru gösterme.
