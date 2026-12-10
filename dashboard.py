@@ -44,7 +44,7 @@ components.html(
     width=0,
 )
 
-# --- PRIVATE WEALTH & PREMIUM GOLD DESIGN SYSTEM (IVORY + CHAMPAGNE + GOLD) ---
+# --- OBSIDIAN & CHAMPAGNE GOLD DESIGN SYSTEM ---
 st.markdown(
     """
 <style>
@@ -52,8 +52,8 @@ st.markdown(
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        background-color: #FAF8F5;
-        color: #181512;
+        background-color: #0B0A08;
+        color: #F5F2EB;
     }
 
     #MainMenu {visibility: hidden;}
@@ -62,10 +62,10 @@ st.markdown(
 
     .stApp {
         background:
-            radial-gradient(circle at 10% 5%, rgba(217, 119, 6, 0.07), transparent 35%),
-            radial-gradient(circle at 90% 10%, rgba(180, 83, 9, 0.05), transparent 35%),
-            #FAF8F5;
-        color: #181512;
+            radial-gradient(circle at 12% 6%, rgba(212, 175, 55, 0.08), transparent 36%),
+            radial-gradient(circle at 88% 12%, rgba(180, 134, 25, 0.05), transparent 34%),
+            #0B0A08;
+        color: #F5F2EB;
     }
 
     .block-container {
@@ -75,22 +75,18 @@ st.markdown(
     }
 
     section[data-testid="stSidebar"] {
-        background-color: #FFFDF9;
-        border-right: 1px solid #EAE2D0;
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: #181512;
+        background-color: #110F0C;
+        border-right: 1px solid #262119;
     }
 
     /* Üst Başlık Çubuğu */
     .top-header {
-        background: linear-gradient(135deg, #FFFFFF 0%, #FFFDF8 100%);
-        border: 1px solid #E7DEC8;
-        border-top: 3px solid #C59B27;
+        background: linear-gradient(145deg, #16130F 0%, #110F0C 100%);
+        border: 1px solid #2B251C;
+        border-top: 2px solid #D4AF37;
         border-radius: 16px;
         padding: 20px 26px;
-        box-shadow: 0 2px 10px rgba(120, 90, 20, 0.04), 0 10px 28px rgba(24, 21, 18, 0.03);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -98,21 +94,21 @@ st.markdown(
     }
     .header-tag {
         display: inline-block;
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         font-weight: 700;
-        letter-spacing: 0.07em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #92400E;
-        background: #FEF3C7;
-        border: 1px solid #FDE68A;
+        color: #E5C158;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.28);
         padding: 4px 11px;
         border-radius: 999px;
         margin-bottom: 8px;
     }
     .status-chip {
-        background: #FFFBEB;
-        border: 1px solid #E5C158;
-        color: #78350F;
+        background: rgba(212, 175, 55, 0.09);
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        color: #E5C158;
         padding: 6px 13px;
         border-radius: 999px;
         font-size: 0.78rem;
@@ -124,9 +120,10 @@ st.markdown(
     .live-dot {
         height: 8px;
         width: 8px;
-        background-color: #C59B27;
+        background-color: #E5C158;
         border-radius: 50%;
         display: inline-block;
+        box-shadow: 0 0 8px rgba(229, 193, 88, 0.75);
     }
 
     /* 5'li KPI Grid */
@@ -137,29 +134,28 @@ st.markdown(
         margin: 18px 0 16px 0;
     }
     .kpi-card {
-        background: linear-gradient(180deg, #FFFFFF 0%, #FFFEFA 100%);
-        border: 1px solid #E7DEC8;
-        border-top: 3px solid var(--accent, #C59B27);
+        background: linear-gradient(170deg, #16130F 0%, #110F0C 100%);
+        border: 1px solid #29231A;
+        border-top: 2px solid var(--accent, #D4AF37);
         border-radius: 14px;
         padding: 18px;
-        box-shadow: 0 2px 8px rgba(120, 90, 20, 0.04);
-        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+        transition: transform 0.18s ease, border-color 0.18s ease;
     }
     .kpi-card:hover {
         transform: translateY(-2px);
         border-color: #D4AF37;
-        box-shadow: 0 10px 24px rgba(180, 130, 20, 0.09);
     }
     .kpi-label {
-        color: #6B6257;
-        font-size: 0.72rem;
+        color: #A89F91;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.07em;
         margin-bottom: 8px;
     }
     .kpi-num {
-        color: #181512;
+        color: #FAF7F0;
         font-size: 1.5rem;
         font-weight: 800;
         letter-spacing: -0.025em;
@@ -169,18 +165,18 @@ st.markdown(
         display: inline-block;
         padding: 3px 9px;
         border-radius: 999px;
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 600;
     }
-    .pill-gold { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
-    .pill-green { background: #ECFDF5; color: #047857; border: 1px solid #D1FAE5; }
-    .pill-red { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
-    .pill-amber { background: #FFFBEB; color: #B45309; border: 1px solid #FCD34D; }
+    .pill-gold { background: rgba(212, 175, 55, 0.13); color: #E5C158; border: 1px solid rgba(212, 175, 55, 0.28); }
+    .pill-green { background: rgba(16, 185, 129, 0.13); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.28); }
+    .pill-red { background: rgba(239, 68, 68, 0.13); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.28); }
+    .pill-amber { background: rgba(245, 158, 11, 0.13); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.28); }
 
     .bar-track {
         width: 100%;
         height: 5px;
-        background: #F3ECE0;
+        background: #231E17;
         border-radius: 999px;
         margin-top: 10px;
         overflow: hidden;
@@ -196,128 +192,128 @@ st.markdown(
         padding: 12px 16px;
         margin-bottom: 10px;
         font-size: 0.86rem;
-        font-weight: 500;
     }
-    .alert-critical { background: #FEF2F2; border: 1px solid #FECACA; border-left: 4px solid #DC2626; color: #991B1B; }
-    .alert-warning { background: #FFFBEB; border: 1px solid #FCD34D; border-left: 4px solid #D97706; color: #92400E; }
-    .alert-info { background: #FFFDF5; border: 1px solid #E7DEC8; border-left: 4px solid #C59B27; color: #5C3A08; }
-    .alert-success { background: #ECFDF5; border: 1px solid #A7F3D0; border-left: 4px solid #059669; color: #065F46; }
+    .alert-critical { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-left: 4px solid #EF4444; color: #FCA5A5; }
+    .alert-warning { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 4px solid #F59E0B; color: #FDE68A; }
+    .alert-info { background: rgba(212, 175, 55, 0.09); border: 1px solid rgba(212, 175, 55, 0.28); border-left: 4px solid #D4AF37; color: #F3E5AB; }
+    .alert-success { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-left: 4px solid #10B981; color: #A7F3D0; }
 
     /* Bölüm & Kart Yüzeyleri */
     .panel-card {
-        background: #FFFFFF;
-        border: 1px solid #E7DEC8;
+        background: linear-gradient(170deg, #15120E 0%, #100E0B 100%);
+        border: 1px solid #262119;
         border-radius: 16px;
         padding: 20px;
         margin-bottom: 16px;
-        box-shadow: 0 2px 8px rgba(120, 90, 20, 0.035);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
     }
     .panel-title {
         font-size: 1rem;
         font-weight: 700;
-        color: #181512;
+        color: #FAF7F0;
         margin: 0 0 4px 0;
     }
     .panel-desc {
         font-size: 0.82rem;
-        color: #6B6257;
+        color: #A89F91;
         margin: 0 0 14px 0;
     }
 
     .insight-row {
-        background: #FAF8F5;
-        border: 1px solid #ECE4D3;
-        border-left: 3px solid #C59B27;
+        background: #1A1611;
+        border: 1px solid #2B251C;
+        border-left: 3px solid #D4AF37;
         border-radius: 10px;
         padding: 12px 15px;
         margin-bottom: 10px;
-        color: #29241E;
+        color: #EAE4D7;
         font-size: 0.88rem;
         line-height: 1.5;
     }
 
     .xai-box {
-        background: #FFFDF7;
-        border: 1px solid #E7DEC8;
+        background: #1A1611;
+        border: 1px solid rgba(212, 175, 55, 0.3);
         border-radius: 10px;
         padding: 10px 12px;
         margin-top: 8px;
         font-size: 0.82rem;
-        color: #181512;
+        color: #F5F2EB;
     }
 
     .anomaly-box {
-        background: #FEF2F2;
-        border: 1px solid #FECACA;
-        border-left: 3px solid #DC2626;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-left: 3px solid #EF4444;
         border-radius: 10px;
         padding: 13px 15px;
         margin-bottom: 10px;
-        color: #7F1D1D;
+        color: #FCA5A5;
     }
 
     .recurring-box {
-        background: #FAF8F5;
-        border: 1px solid #E7DEC8;
-        border-left: 3px solid #C59B27;
+        background: #1A1611;
+        border: 1px solid #2B251C;
+        border-left: 3px solid #D4AF37;
         border-radius: 10px;
         padding: 12px 15px;
         margin-bottom: 10px;
-        color: #181512;
+        color: #F5F2EB;
     }
 
     .sim-box {
-        background: linear-gradient(135deg, #FFFDF7 0%, #FEF7E0 100%);
-        border: 1px solid #E5C158;
+        background: linear-gradient(135deg, rgba(212, 175, 55, 0.12) 0%, rgba(26, 22, 17, 0.95) 100%);
+        border: 1px solid rgba(212, 175, 55, 0.35);
         border-radius: 12px;
         padding: 16px 18px;
         margin-top: 10px;
-        color: #181512;
+        color: #F5F2EB;
     }
 
     /* Sekmeler */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
-        background-color: #FFFFFF;
+        background-color: #14110D;
         padding: 6px;
         border-radius: 12px;
-        border: 1px solid #E7DEC8;
+        border: 1px solid #262119;
         margin-bottom: 12px;
     }
     .stTabs [data-baseweb="tab"] {
         border-radius: 8px;
         padding: 8px 16px;
-        color: #6B6257;
+        color: #A89F91 !important;
         font-weight: 600;
         font-size: 0.86rem;
     }
     .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #B45309 0%, #D97706 100%) !important;
-        color: #FFFFFF !important;
+        background: linear-gradient(135deg, #D4AF37 0%, #B88B1E 100%) !important;
+        color: #0B0A08 !important;
+        font-weight: 700 !important;
     }
 
     div[data-testid="stForm"] {
-        background: #FAF8F5;
-        border: 1px solid #E7DEC8;
+        background: #14110D;
+        border: 1px solid #262119;
         border-radius: 12px;
         padding: 14px;
     }
     div[data-testid="stExpander"] {
-        background: #FFFFFF;
-        border: 1px solid #E7DEC8 !important;
+        background: #14110D;
+        border: 1px solid #262119 !important;
         border-radius: 12px !important;
     }
 
     .stButton > button, .stDownloadButton > button {
-        background: linear-gradient(135deg, #B45309 0%, #D97706 100%) !important;
-        color: #FFFFFF !important;
-        border: 1px solid #B45309 !important;
+        background: linear-gradient(135deg, #D4AF37 0%, #B6891B 100%) !important;
+        color: #0B0A08 !important;
+        border: 1px solid #E5C158 !important;
         border-radius: 10px !important;
-        font-weight: 600 !important;
-        padding: 0.5rem 1rem !important;
+        font-weight: 700 !important;
+        padding: 0.52rem 1rem !important;
     }
     .stButton > button:hover, .stDownloadButton > button:hover {
-        background: linear-gradient(135deg, #92400E 0%, #B45309 100%) !important;
+        background: linear-gradient(135deg, #E5C158 0%, #C89D28 100%) !important;
     }
 </style>
 """,
@@ -399,7 +395,7 @@ def build_executive_html_report(user_name: str, summary: dict, cashflow: dict) -
             .label {{ font-size: 11px; color: #6b6257; text-transform: uppercase; font-weight: bold; }}
             .val {{ font-size: 20px; font-weight: bold; margin-top: 4px; }}
             table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
-            th {{ background: #92400e; color: white; padding: 10px; text-align: left; }}
+            th {{ background: #181512; color: #f5e6b3; padding: 10px; text-align: left; }}
         </style>
     </head>
     <body>
@@ -432,43 +428,43 @@ def build_executive_html_report(user_name: str, summary: dict, cashflow: dict) -
 
 
 # ==========================================
-# 1. SPLIT-SCREEN KURUMSAL GİRİŞ & KAYIT EKRANI
+# 1. SPLIT-SCREEN OBSIDIAN & GOLD GİRİŞ EKRANI
 # ==========================================
 if not st.session_state.token:
     st.markdown(
         """
     <style>
         .auth-hero {
-            background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF8 100%);
-            border: 1px solid #E7DEC8;
-            border-top: 3px solid #C59B27;
+            background: linear-gradient(165deg, #16130F 0%, #100E0B 100%);
+            border: 1px solid #2B251C;
+            border-top: 3px solid #D4AF37;
             border-radius: 18px;
             padding: 34px 32px;
-            box-shadow: 0 2px 10px rgba(120, 90, 20, 0.04), 0 12px 28px rgba(24, 21, 18, 0.04);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
         }
         .auth-card {
-            background: #FFFFFF;
-            border: 1px solid #E7DEC8;
-            border-top: 3px solid #B45309;
+            background: linear-gradient(165deg, #16130F 0%, #100E0B 100%);
+            border: 1px solid #2B251C;
+            border-top: 3px solid #E5C158;
             border-radius: 18px;
             padding: 28px 26px;
-            box-shadow: 0 2px 10px rgba(120, 90, 20, 0.04), 0 12px 28px rgba(24, 21, 18, 0.04);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
         }
         .cap-item {
-            background: #FAF8F5;
-            border: 1px solid #E7DEC8;
-            border-left: 3px solid #C59B27;
+            background: #1A1611;
+            border: 1px solid #29231A;
+            border-left: 3px solid #D4AF37;
             border-radius: 12px;
             padding: 13px 15px;
             margin-bottom: 11px;
         }
-        .cap-title { font-weight: 700; font-size: 0.9rem; color: #181512; margin-bottom: 2px; }
-        .cap-sub { font-size: 0.8rem; color: #6B6257; }
+        .cap-title { font-weight: 700; font-size: 0.9rem; color: #FAF7F0; margin-bottom: 2px; }
+        .cap-sub { font-size: 0.8rem; color: #A89F91; }
         .stack-badge {
             display: inline-block;
-            background: #FFFBEB;
-            color: #92400E;
-            border: 1px solid #FDE68A;
+            background: #1C1812;
+            color: #E5C158;
+            border: 1px solid #332B1F;
             padding: 4px 10px;
             border-radius: 8px;
             font-size: 0.74rem;
@@ -489,28 +485,28 @@ if not st.session_state.token:
             """
         <div class="auth-hero">
             <div class="header-tag">Yönetim Bilişim Sistemleri • Bitirme / Portföy Projesi</div>
-            <h1 style="font-size:2.1rem; font-weight:800; color:#181512; margin:0 0 10px 0; letter-spacing:-0.025em; line-height:1.18;">
-                Akıllı Kişisel Finans & <span style="color:#B45309;">Karar Destek Paneli</span>
+            <h1 style="font-size:2.1rem; font-weight:800; color:#FAF7F0; margin:0 0 10px 0; letter-spacing:-0.025em; line-height:1.18;">
+                Akıllı Kişisel Finans & <span style="color:#E5C158;">Karar Destek Paneli</span>
             </h1>
-            <div style="font-size:0.86rem; color:#6B6257; font-weight:600; margin-bottom:16px;">
-                Geliştirici: <span style="color:#181512;">Haydar Efe Demirkan</span>
+            <div style="font-size:0.86rem; color:#A89F91; font-weight:600; margin-bottom:16px;">
+                Geliştirici: <span style="color:#FAF7F0;">Haydar Efe Demirkan</span>
             </div>
-            <p style="color:#57534E; font-size:0.94rem; line-height:1.6; margin-bottom:20px;">
+            <p style="color:#C7BFB2; font-size:0.94rem; line-height:1.6; margin-bottom:20px;">
                 Harcama ve gelir verilerini sınıflandıran, nakit akışı ve bütçe eşik uyarıları üreten, gelecek ay gider projeksiyonları sunan ve senaryo simülasyonu yapan karar destek uygulaması.
             </p>
             <div class="cap-item">
                 <div class="cap-title">NLP Sınıflandırma, Fiş OCR ve Ekstre Ayrıştırma</div>
                 <div class="cap-sub">Serbest metin, fiş görseli ve CSV/Excel dosyalarını kategorilere ayırır.</div>
             </div>
-            <div class="cap-item" style="border-left-color:#059669;">
+            <div class="cap-item" style="border-left-color:#10B981;">
                 <div class="cap-title">Gelir, Nakit Akışı ve Bütçe Uyarı Sistemi</div>
                 <div class="cap-sub">Net nakit akışı, tasarruf oranı ve %80 / %100 bütçe uyarılarını takip eder.</div>
             </div>
-            <div class="cap-item" style="border-left-color:#D97706;">
+            <div class="cap-item" style="border-left-color:#E5C158;">
                 <div class="cap-title">Gelecek Ay Tahmini ve 'What-If' Simülatörü</div>
                 <div class="cap-sub">Geçmiş aylık eğilimlere göre tahmin üretir ve tasarruf senaryolarını gösterir.</div>
             </div>
-            <div style="margin-top:14px; padding-top:12px; border-top:1px solid #E7DEC8;">
+            <div style="margin-top:14px; padding-top:12px; border-top:1px solid #262119;">
                 <span class="stack-badge">FastAPI</span>
                 <span class="stack-badge">Streamlit</span>
                 <span class="stack-badge">Scikit-learn</span>
@@ -527,8 +523,8 @@ if not st.session_state.token:
             """
         <div class="auth-card">
             <div class="header-tag">Sistem Erişimi</div>
-            <h3 style="margin:0 0 4px 0; color:#181512; font-weight:800;">Panele Giriş Yap</h3>
-            <p style="margin:0 0 16px 0; color:#6B6257; font-size:0.84rem;">Hesabınızla oturum açın veya yeni hesap oluşturun.</p>
+            <h3 style="margin:0 0 4px 0; color:#FAF7F0; font-weight:800;">Panele Giriş Yap</h3>
+            <p style="margin:0 0 16px 0; color:#A89F91; font-size:0.84rem;">Hesabınızla oturum açın veya yeni hesap oluşturun.</p>
         """,
             unsafe_allow_html=True,
         )
@@ -611,13 +607,13 @@ else:
     with st.sidebar:
         st.markdown(
             f"""
-        <div style="background:#FFFDF7; border:1px solid #E7DEC8; border-top:3px solid #C59B27; border-radius:12px; padding:14px; margin-bottom:14px;">
-            <div style="font-size:0.7rem; font-weight:700; color:#B45309; letter-spacing:0.06em;">HAYDAR EFE DEMİRKAN</div>
-            <div style="font-size:1.05rem; font-weight:800; color:#181512; margin:4px 0 6px 0; line-height:1.3;">
+        <div style="background:#16130F; border:1px solid #2B251C; border-top:2px solid #D4AF37; border-radius:12px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:0.7rem; font-weight:700; color:#E5C158; letter-spacing:0.07em;">HAYDAR EFE DEMİRKAN</div>
+            <div style="font-size:1.05rem; font-weight:800; color:#FAF7F0; margin:4px 0 6px 0; line-height:1.3;">
                 Akıllı Kişisel Finans & Karar Destek Paneli
             </div>
-            <div style="font-size:0.8rem; color:#6B6257;">
-                Kullanıcı: <b style="color:#181512;">{user.get('full_name', 'Kullanıcı')}</b>
+            <div style="font-size:0.8rem; color:#A89F91;">
+                Kullanıcı: <b style="color:#FAF7F0;">{user.get('full_name', 'Kullanıcı')}</b>
             </div>
         </div>
         """,
@@ -722,7 +718,7 @@ else:
 
         if st.session_state.last_xai_results:
             st.markdown(
-                "<div style='font-size:0.72rem; font-weight:700; color:#B45309; margin-top:8px;'>SON XAI SINIFLANDIRMA</div>",
+                "<div style='font-size:0.72rem; font-weight:700; color:#E5C158; margin-top:8px;'>SON XAI SINIFLANDIRMA</div>",
                 unsafe_allow_html=True,
             )
             for item in st.session_state.last_xai_results:
@@ -806,11 +802,11 @@ else:
             <div class="top-header">
                 <div>
                     <div class="header-tag">{tr_period} • Gün {summary['days_passed']}/{summary['days_in_month']}</div>
-                    <h2 style="margin:0; font-size:1.45rem; font-weight:800; color:#181512; letter-spacing:-0.02em;">
+                    <h2 style="margin:0; font-size:1.45rem; font-weight:800; color:#FAF7F0; letter-spacing:-0.02em;">
                         Akıllı Kişisel Finans & Karar Destek Paneli
                     </h2>
-                    <div style="color:#6B6257; font-size:0.84rem; margin-top:4px;">
-                        Geliştirici: <b style="color:#181512;">Haydar Efe Demirkan</b> • TF-IDF + Multinomial Naive Bayes
+                    <div style="color:#A89F91; font-size:0.84rem; margin-top:4px;">
+                        Geliştirici: <b style="color:#FAF7F0;">Haydar Efe Demirkan</b> • TF-IDF + Multinomial Naive Bayes
                     </div>
                 </div>
                 <div class="status-chip">
@@ -847,7 +843,7 @@ else:
 
         net_cf = float(cashflow_data.get("net_cashflow", 0.0))
         cf_pill = "pill-green" if net_cf >= 0 else "pill-red"
-        cf_accent = "#059669" if net_cf >= 0 else "#DC2626"
+        cf_accent = "#10B981" if net_cf >= 0 else "#EF4444"
         sav_rate = float(cashflow_data.get("savings_rate", 0.0))
 
         rem = summary["remaining_budget"]
@@ -855,22 +851,22 @@ else:
         usage_clamped = max(0.0, min(100.0, usage_pct))
         rem_pill = "pill-green" if rem >= 0 else "pill-red"
         rem_accent = (
-            "#059669" if usage_pct < 80 else ("#D97706" if usage_pct < 100 else "#DC2626")
+            "#10B981" if usage_pct < 80 else ("#F59E0B" if usage_pct < 100 else "#EF4444")
         )
 
         h_score = int(summary["health_score"])
         h_pill = "pill-green" if h_score >= 80 else ("pill-amber" if h_score >= 60 else "pill-red")
-        h_accent = "#059669" if h_score >= 80 else ("#D97706" if h_score >= 60 else "#DC2626")
+        h_accent = "#10B981" if h_score >= 80 else ("#F59E0B" if h_score >= 60 else "#EF4444")
 
         st.markdown(
             f"""
         <div class="kpi-grid">
-            <div class="kpi-card" style="--accent:#C59B27;">
+            <div class="kpi-card" style="--accent:#D4AF37;">
                 <div class="kpi-label">Bu Ay Harcama</div>
                 <div class="kpi-num">₺{summary['total_this_month']:,.0f}</div>
                 <span class="kpi-pill {chg_pill}">{sign}%{change} geçen aya göre</span>
             </div>
-            <div class="kpi-card" style="--accent:#B45309;">
+            <div class="kpi-card" style="--accent:#E5C158;">
                 <div class="kpi-label">Gelecek Ay Tahmini</div>
                 <div class="kpi-num">₺{next_pred:,.0f}</div>
                 <span class="kpi-pill pill-gold">{next_trend}</span>
@@ -890,7 +886,7 @@ else:
             </div>
             <div class="kpi-card" style="--accent:{h_accent};">
                 <div class="kpi-label">Finansal Sağlık</div>
-                <div class="kpi-num">{h_score}<span style="font-size:0.95rem; color:#6B6257; font-weight:600;">/100</span></div>
+                <div class="kpi-num">{h_score}<span style="font-size:0.95rem; color:#A89F91; font-weight:600;">/100</span></div>
                 <span class="kpi-pill {h_pill}">{summary['health_label']}</span>
                 <div class="bar-track">
                     <div class="bar-fill" style="width:{h_score}%; background:{h_accent};"></div>
@@ -973,7 +969,7 @@ else:
                                 float(summary.get("wants_total", 0.0)),
                                 next_pred,
                             ],
-                            marker_color=["#059669", "#B45309", "#D97706", "#C59B27"],
+                            marker_color=["#10B981", "#D4AF37", "#F59E0B", "#E5C158"],
                             text=[
                                 f"₺{float(cashflow_data.get('total_income', 0.0)):,.0f}",
                                 f"₺{float(summary.get('needs_total', 0.0)):,.0f}",
@@ -985,11 +981,11 @@ else:
                     ]
                 )
                 fig_balance.update_layout(
-                    paper_bgcolor="#FFFFFF",
-                    plot_bgcolor="#FFFFFF",
-                    font=dict(color="#181512", family="Plus Jakarta Sans"),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#EAE4D7", family="Plus Jakarta Sans"),
                     xaxis=dict(showgrid=False),
-                    yaxis=dict(showgrid=True, gridcolor="#F3ECE0", zeroline=False),
+                    yaxis=dict(showgrid=True, gridcolor="#262119", zeroline=False),
                     margin=dict(t=24, b=10, l=10, r=10),
                     height=265,
                     showlegend=False,
@@ -1016,20 +1012,20 @@ else:
                             values=list(cat_data.values()),
                             hole=0.62,
                             color_discrete_sequence=[
-                                "#B45309",
-                                "#D97706",
-                                "#C59B27",
-                                "#059669",
-                                "#78350F",
-                                "#0D9488",
-                                "#8C7A5B",
+                                "#D4AF37",
+                                "#E5C158",
+                                "#10B981",
+                                "#F59E0B",
+                                "#9A7B2C",
+                                "#38BDF8",
+                                "#A89F91",
                             ],
                         )
                         fig_pie.update_traces(textinfo="percent+label", textfont_size=11)
                         fig_pie.update_layout(
-                            paper_bgcolor="#FFFFFF",
-                            plot_bgcolor="#FFFFFF",
-                            font=dict(color="#181512", family="Plus Jakarta Sans"),
+                            paper_bgcolor="rgba(0,0,0,0)",
+                            plot_bgcolor="rgba(0,0,0,0)",
+                            font=dict(color="#EAE4D7", family="Plus Jakarta Sans"),
                             margin=dict(t=16, b=16, l=10, r=10),
                             height=300,
                             showlegend=False,
@@ -1050,11 +1046,11 @@ else:
                         go.Indicator(
                             mode="gauge+number+delta",
                             value=summary["total_this_month"],
-                            number={"prefix": "₺", "font": {"size": 30, "color": "#181512"}},
+                            number={"prefix": "₺", "font": {"size": 30, "color": "#FAF7F0"}},
                             delta={
                                 "reference": summary["monthly_budget"],
-                                "increasing": {"color": "#DC2626"},
-                                "decreasing": {"color": "#059669"},
+                                "increasing": {"color": "#EF4444"},
+                                "decreasing": {"color": "#10B981"},
                             },
                             gauge={
                                 "axis": {
@@ -1065,37 +1061,37 @@ else:
                                             summary["projected_end_of_month"] * 1.1,
                                         ),
                                     ],
-                                    "tickcolor": "#6B6257",
+                                    "tickcolor": "#A89F91",
                                 },
                                 "bar": {
-                                    "color": "#B45309"
+                                    "color": "#D4AF37"
                                     if summary["total_this_month"] <= summary["monthly_budget"]
-                                    else "#DC2626"
+                                    else "#EF4444"
                                 },
-                                "bgcolor": "#F3ECE0",
+                                "bgcolor": "#231E17",
                                 "borderwidth": 0,
                                 "steps": [
                                     {
                                         "range": [0, summary["monthly_budget"] * 0.75],
-                                        "color": "rgba(5, 150, 105, 0.12)",
+                                        "color": "rgba(16, 185, 129, 0.14)",
                                     },
                                     {
                                         "range": [
                                             summary["monthly_budget"] * 0.75,
                                             summary["monthly_budget"],
                                         ],
-                                        "color": "rgba(217, 119, 6, 0.15)",
+                                        "color": "rgba(212, 175, 55, 0.15)",
                                     },
                                     {
                                         "range": [
                                             summary["monthly_budget"],
                                             summary["monthly_budget"] * 1.25,
                                         ],
-                                        "color": "rgba(220, 38, 38, 0.14)",
+                                        "color": "rgba(239, 68, 68, 0.16)",
                                     },
                                 ],
                                 "threshold": {
-                                    "line": {"color": "#DC2626", "width": 3},
+                                    "line": {"color": "#EF4444", "width": 3},
                                     "thickness": 0.8,
                                     "value": summary["monthly_budget"],
                                 },
@@ -1103,8 +1099,8 @@ else:
                         )
                     )
                     fig_gauge.update_layout(
-                        paper_bgcolor="#FFFFFF",
-                        font=dict(color="#181512", family="Plus Jakarta Sans"),
+                        paper_bgcolor="rgba(0,0,0,0)",
+                        font=dict(color="#EAE4D7", family="Plus Jakarta Sans"),
                         margin=dict(t=24, b=10, l=20, r=20),
                         height=300,
                     )
@@ -1134,23 +1130,23 @@ else:
                                     name="Geçen Ay",
                                     x=all_cats,
                                     y=[prev_cats.get(c, 0) for c in all_cats],
-                                    marker_color="#DFD5C0",
+                                    marker_color="#3B3328",
                                 ),
                                 go.Bar(
                                     name="Bu Ay",
                                     x=all_cats,
                                     y=[curr_cats.get(c, 0) for c in all_cats],
-                                    marker_color="#B45309",
+                                    marker_color="#D4AF37",
                                 ),
                             ]
                         )
                         fig_bar.update_layout(
                             barmode="group",
-                            paper_bgcolor="#FFFFFF",
-                            plot_bgcolor="#FFFFFF",
-                            font=dict(color="#181512", family="Plus Jakarta Sans"),
+                            paper_bgcolor="rgba(0,0,0,0)",
+                            plot_bgcolor="rgba(0,0,0,0)",
+                            font=dict(color="#EAE4D7", family="Plus Jakarta Sans"),
                             xaxis=dict(showgrid=False),
-                            yaxis=dict(showgrid=True, gridcolor="#F3ECE0", title="Tutar (₺)"),
+                            yaxis=dict(showgrid=True, gridcolor="#262119", title="Tutar (₺)"),
                             margin=dict(t=16, b=16, l=10, r=10),
                             height=275,
                             legend=dict(
@@ -1178,18 +1174,18 @@ else:
                         days_list = list(w_data.keys())
                         vals_list = list(w_data.values())
                         colors = [
-                            "#B45309" if d == summary.get("peak_day") else "#E5C158"
+                            "#E5C158" if d == summary.get("peak_day") else "#4A3F2E"
                             for d in days_list
                         ]
                         fig_week = go.Figure(
                             data=[go.Bar(x=days_list, y=vals_list, marker_color=colors)]
                         )
                         fig_week.update_layout(
-                            paper_bgcolor="#FFFFFF",
-                            plot_bgcolor="#FFFFFF",
-                            font=dict(color="#181512", family="Plus Jakarta Sans"),
+                            paper_bgcolor="rgba(0,0,0,0)",
+                            plot_bgcolor="rgba(0,0,0,0)",
+                            font=dict(color="#EAE4D7", family="Plus Jakarta Sans"),
                             xaxis=dict(showgrid=False),
-                            yaxis=dict(showgrid=True, gridcolor="#F3ECE0", title="Toplam (₺)"),
+                            yaxis=dict(showgrid=True, gridcolor="#262119", title="Toplam (₺)"),
                             margin=dict(t=16, b=16, l=10, r=10),
                             height=275,
                         )
@@ -1231,11 +1227,11 @@ else:
                     st.markdown(
                         f"""
                     <div class="sim-box">
-                        <div style="font-size:0.76rem; font-weight:700; color:#92400E; margin-bottom:4px;">SİMÜLASYON ÇIKTISI</div>
-                        <div style="font-size:1.25rem; font-weight:800; color:#047857; margin-bottom:8px;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#E5C158; margin-bottom:4px;">SİMÜLASYON ÇIKTISI</div>
+                        <div style="font-size:1.25rem; font-weight:800; color:#34D399; margin-bottom:8px;">
                             Tahmini Ek Tasarruf: +₺{projected_saving:,.2f}
                         </div>
-                        <div style="font-size:0.88rem; color:#29241E; line-height:1.6;">
+                        <div style="font-size:0.88rem; color:#EAE4D7; line-height:1.6;">
                             Mevcut Ay Sonu Tahmini: <b>₺{summary['projected_end_of_month']:,.2f}</b><br>
                             Simülasyon Sonrası Tahmin: <b>₺{new_projected_total:,.2f}</b><br>
                             Yıllık Olası Kazanç: <b>₺{projected_saving * 12:,.2f}</b>
@@ -1287,11 +1283,11 @@ else:
                     st.markdown(
                         f"""
                     <div class="sim-box">
-                        <div style="font-size:0.76rem; font-weight:700; color:#92400E; margin-bottom:4px;">{forecast_obj.get('method', 'Trend Analizi')}</div>
-                        <div style="font-size:1.3rem; font-weight:800; color:#181512; margin-bottom:6px;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#E5C158; margin-bottom:4px;">{forecast_obj.get('method', 'Trend Analizi')}</div>
+                        <div style="font-size:1.3rem; font-weight:800; color:#FAF7F0; margin-bottom:6px;">
                             ₺{float(forecast_obj.get('predicted_amount', 0.0)):,.2f}
                         </div>
-                        <div style="font-size:0.85rem; color:#57534E;">
+                        <div style="font-size:0.85rem; color:#C7BFB2;">
                             Aralık: <b>₺{float(forecast_obj.get('lower_bound', 0.0)):,.2f} – ₺{float(forecast_obj.get('upper_bound', 0.0)):,.2f}</b> • Eğilim: <b>{next_trend}</b>
                         </div>
                     </div>
