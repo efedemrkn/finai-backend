@@ -400,6 +400,7 @@ for key, default in {
     "expenses_cache": [],
     "incomes_cache": [],
     "ocr_result": None,
+    "login_mode": "user",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
@@ -611,12 +612,14 @@ if not st.session_state.token:
         <div class="panel-card" style="padding:26px;">
             <div class="header-tag">Sistem Erişimi</div>
             <h3 style="margin:0 0 4px 0; color:#F8FAFC; font-weight:700;">Panele Giriş Yap</h3>
-            <p style="margin:0 0 14px 0; color:#94A3B8; font-size:0.84rem;">Hesabınızla oturum açın veya yeni hesap oluşturun.</p>
+            <p style="margin:0 0 14px 0; color:#94A3B8; font-size:0.84rem;">Kullanıcı, kayıt veya yetkili girişi ile devam edin.</p>
         """,
             unsafe_allow_html=True,
         )
 
-        tab_login, tab_register = st.tabs(["Giriş Yap", "Kayıt Ol"])
+        tab_login, tab_register, tab_admin = st.tabs(
+            ["Giriş Yap", "Kayıt Ol", "Yetkili Girişi"]
+        )
 
         with tab_login:
             with st.form("login_form"):
@@ -627,6 +630,8 @@ if not st.session_state.token:
                 if submit_login:
                     ok, err = login_and_load_profile(username, password)
                     if ok:
+                        st.session_state.login_mode = "user"
+                        st.session_state.active_page = "Genel Bakış"
                         st.rerun()
                     else:
                         st.error(err)
@@ -634,6 +639,8 @@ if not st.session_state.token:
             if st.button("Demo Hesabıyla Hızlı Giriş (efe)", width="stretch"):
                 ok, err = login_and_load_profile("efe", "123")
                 if ok:
+                    st.session_state.login_mode = "user"
+                    st.session_state.active_page = "Genel Bakış"
                     st.rerun()
                 else:
                     st.warning(err)
@@ -663,6 +670,36 @@ if not st.session_state.token:
                     except Exception:
                         st.error("Kayıt sırasında bağlantı hatası oluştu.")
 
+        with tab_admin:
+            with st.form("admin_login_form"):
+                adm_username = st.text_input(
+                    "Yönetici Kullanıcı Adı",
+                    placeholder="Örn: efe",
+                    key="adm_login_user",
+                )
+                adm_password = st.text_input(
+                    "Yönetici Şifresi",
+                    type="password",
+                    placeholder="••••••••",
+                    key="adm_login_pass",
+                )
+                submit_admin = st.form_submit_button(
+                    "Yönetici Paneline Giriş Yap", width="stretch"
+                )
+
+                if submit_admin:
+                    ok, err = login_and_load_profile(adm_username, adm_password)
+                    if not ok:
+                        st.error(err)
+                    elif (st.session_state.user_info or {}).get("role") != "admin":
+                        st.session_state.token = None
+                        st.session_state.user_info = None
+                        st.error("Bu hesap yönetici (admin) yetkisine sahip değil.")
+                    else:
+                        st.session_state.login_mode = "admin"
+                        st.session_state.active_page = "Yönetici Paneli"
+                        st.rerun()
+
         st.markdown("</div>", unsafe_allow_html=True)
     st.stop()
 
@@ -673,33 +710,19 @@ if not st.session_state.token:
 user = st.session_state.user_info or {}
 active_name = user.get("full_name") or user.get("username") or "Kullanıcı"
 is_admin = user.get("role") == "admin"
-pages = list(NAV_PAGES)
-if is_admin:
+admin_console_only = is_admin and st.session_state.login_mode == "admin"
+
+pages = ["Yönetici Paneli"] if admin_console_only else list(NAV_PAGES)
+if not admin_console_only and is_admin:
     pages.append("Yönetici Paneli")
 if st.session_state.active_page not in pages:
-    st.session_state.active_page = "Genel Bakış"
+    st.session_state.active_page = pages[0]
 
 now_dt = datetime.now()
 tr_period = f"{MONTHS_TR[now_dt.month]} {now_dt.year}"
 
-try:
-    summary_res = requests.get(f"{API_URL}/analytics/summary", headers=get_headers(), timeout=25)
-    expenses_res = requests.get(f"{API_URL}/expenses", headers=get_headers(), timeout=25)
-except Exception:
-    st.error("Analitik verileri alınamadı. Backend sunucusunu kontrol et.")
-    st.stop()
-
-if summary_res.status_code != 200 or expenses_res.status_code != 200:
-    st.error("Oturum verileri alınamadı. Tekrar giriş yapmayı dene.")
-    if st.button("Giriş Ekranına Dön"):
-        st.session_state.token = None
-        st.rerun()
-    st.stop()
-
-summary = summary_res.json()
-expenses_list = expenses_res.json()
-st.session_state["expenses_cache"] = expenses_list
-
+summary = None
+expenses_list = []
 cashflow_data = {
     "total_income": 0.0,
     "recurring_income": 0.0,
@@ -709,23 +732,54 @@ cashflow_data = {
     "income_count": 0,
     "expense_count": 0,
 }
-try:
-    cf_res = requests.get(f"{API_URL}/cashflow/summary", headers=get_headers(), timeout=15)
-    if cf_res.status_code == 200:
-        cashflow_data = cf_res.json()
-    inc_res = requests.get(f"{API_URL}/incomes", headers=get_headers(), timeout=15)
-    if inc_res.status_code == 200:
-        st.session_state.incomes_cache = inc_res.json()
-except Exception:
-    pass
-incomes_list = st.session_state.incomes_cache
+incomes_list = []
+
+if not admin_console_only:
+    try:
+        summary_res = requests.get(
+            f"{API_URL}/analytics/summary", headers=get_headers(), timeout=25
+        )
+        expenses_res = requests.get(
+            f"{API_URL}/expenses", headers=get_headers(), timeout=25
+        )
+    except Exception:
+        st.error("Analitik verileri alınamadı. Backend sunucusunu kontrol et.")
+        st.stop()
+
+    if summary_res.status_code != 200 or expenses_res.status_code != 200:
+        st.error("Oturum verileri alınamadı. Tekrar giriş yapmayı dene.")
+        if st.button("Giriş Ekranına Dön"):
+            st.session_state.token = None
+            st.rerun()
+        st.stop()
+
+    summary = summary_res.json()
+    expenses_list = expenses_res.json()
+    st.session_state["expenses_cache"] = expenses_list
+
+    try:
+        cf_res = requests.get(
+            f"{API_URL}/cashflow/summary", headers=get_headers(), timeout=15
+        )
+        if cf_res.status_code == 200:
+            cashflow_data = cf_res.json()
+        inc_res = requests.get(f"{API_URL}/incomes", headers=get_headers(), timeout=15)
+        if inc_res.status_code == 200:
+            st.session_state.incomes_cache = inc_res.json()
+    except Exception:
+        pass
+    incomes_list = st.session_state.incomes_cache
 
 
 # ==========================================
 # 3. SOL MENÜ NAVİGASYONU & HIZLI GİRİŞ
 # ==========================================
 with st.sidebar:
-    role_badge = "Yönetici (Admin)" if is_admin else "Kişisel Finans & Karar Destek"
+    role_badge = (
+        "Yetkili Konsolu (Admin)"
+        if admin_console_only
+        else ("Yönetici (Admin)" if is_admin else "Kişisel Finans & Karar Destek")
+    )
     st.markdown(
         f"""
         <div class="user-box">
@@ -747,39 +801,40 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    st.divider()
-    st.markdown("#### Hızlı Harcama Girişi (NLP)")
-    with st.form("smart_expense_form", clear_on_submit=True):
-        raw_input = st.text_area(
-            "Harcama Metni",
-            placeholder="Tek veya toplu harcama girin (tutar ve açıklama yazın).",
-            height=78,
-        )
-        if st.form_submit_button("Analiz Et & Kaydet", width="stretch") and raw_input:
-            res = requests.post(
-                f"{API_URL}/expenses/smart",
-                json={"raw_text": raw_input},
-                headers=get_headers(),
-                timeout=15,
+    if not admin_console_only:
+        st.divider()
+        st.markdown("#### Hızlı Harcama Girişi (NLP)")
+        with st.form("smart_expense_form", clear_on_submit=True):
+            raw_input = st.text_area(
+                "Harcama Metni",
+                placeholder="Tek veya toplu harcama girin (tutar ve açıklama yazın).",
+                height=78,
             )
-            if res.status_code == 200:
-                st.session_state.last_xai_results = res.json().get("items", [])
-                st.rerun()
-            else:
-                st.error(res.json().get("detail", "Hata oluştu."))
+            if st.form_submit_button("Analiz Et & Kaydet", width="stretch") and raw_input:
+                res = requests.post(
+                    f"{API_URL}/expenses/smart",
+                    json={"raw_text": raw_input},
+                    headers=get_headers(),
+                    timeout=15,
+                )
+                if res.status_code == 200:
+                    st.session_state.last_xai_results = res.json().get("items", [])
+                    st.rerun()
+                else:
+                    st.error(res.json().get("detail", "Hata oluştu."))
 
-    if st.session_state.last_xai_results:
-        st.caption("SON XAI SINIFLANDIRMA")
-        for item in st.session_state.last_xai_results:
-            st.markdown(
-                f"""
-                <div class="xai-box">
-                    <b>{item['description']}</b> — ₺{item['amount']:,.0f}<br>
-                    Kategori: <b>{item['category']}</b> • Güven: <b>%{item['confidence']}</b>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        if st.session_state.last_xai_results:
+            st.caption("SON XAI SINIFLANDIRMA")
+            for item in st.session_state.last_xai_results:
+                st.markdown(
+                    f"""
+                    <div class="xai-box">
+                        <b>{item['description']}</b> — ₺{item['amount']:,.0f}<br>
+                        Kategori: <b>{item['category']}</b> • Güven: <b>%{item['confidence']}</b>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
     if st.button("Çıkış Yap", width="stretch"):
@@ -792,51 +847,77 @@ with st.sidebar:
             "ocr_result",
         ]:
             st.session_state[k] = [] if "cache" in k or "results" in k else None
+        st.session_state.login_mode = "user"
+        st.session_state.active_page = "Genel Bakış"
         st.rerun()
 
 
 # ==========================================
 # 4. ÜST BAŞLIK
 # ==========================================
-col_h1, col_h2 = st.columns([4.3, 1.15])
-with col_h1:
+if admin_console_only:
     st.markdown(
         f"""
         <div class="top-header">
             <div>
-                <div class="header-tag">{tr_period} • Gün {summary['days_passed']}/{summary['days_in_month']} • {selected_page}</div>
+                <div class="header-tag">{tr_period} • Yetkili Girişi • Yönetici Paneli</div>
                 <h2 style="margin:0; font-size:1.38rem; font-weight:700; color:#F8FAFC;">
-                    Akıllı Kişisel Finans & Karar Destek Paneli
+                    FinAI Yönetici & Kullanıcı Yönetim Paneli
                 </h2>
                 <div style="color:#94A3B8; font-size:0.84rem; margin-top:4px;">
-                    Kullanıcı: <b style="color:#F8FAFC;">{active_name}</b> • TF-IDF + Multinomial Naive Bayes
+                    Yetkili: <b style="color:#F8FAFC;">{active_name}</b> • JWT RBAC Aktif
                 </div>
             </div>
-            <div class="status-chip"><span class="live-dot"></span>API & Analitik Aktif</div>
+            <div class="status-chip"><span class="live-dot"></span>Admin Oturumu Aktif</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-with col_h2:
-    st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
-    html_report = build_executive_html_report(active_name, summary, cashflow_data)
-    st.download_button(
-        label="Yönetici Raporu İndir",
-        data=html_report.encode("utf-8"),
-        file_name=f"FinAI_Rapor_{datetime.now().strftime('%Y%m%d')}.html",
-        mime="text/html",
-        width="stretch",
-    )
+    forecast_obj = {}
+    next_pred = 0.0
+    next_trend = "Dengeli"
+else:
+    col_h1, col_h2 = st.columns([4.3, 1.15])
+    with col_h1:
+        st.markdown(
+            f"""
+            <div class="top-header">
+                <div>
+                    <div class="header-tag">{tr_period} • Gün {summary['days_passed']}/{summary['days_in_month']} • {selected_page}</div>
+                    <h2 style="margin:0; font-size:1.38rem; font-weight:700; color:#F8FAFC;">
+                        Akıllı Kişisel Finans & Karar Destek Paneli
+                    </h2>
+                    <div style="color:#94A3B8; font-size:0.84rem; margin-top:4px;">
+                        Kullanıcı: <b style="color:#F8FAFC;">{active_name}</b> • TF-IDF + Multinomial Naive Bayes
+                    </div>
+                </div>
+                <div class="status-chip"><span class="live-dot"></span>API & Analitik Aktif</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col_h2:
+        st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
+        html_report = build_executive_html_report(active_name, summary, cashflow_data)
+        st.download_button(
+            label="Yönetici Raporu İndir",
+            data=html_report.encode("utf-8"),
+            file_name=f"FinAI_Rapor_{datetime.now().strftime('%Y%m%d')}.html",
+            mime="text/html",
+            width="stretch",
+        )
 
-forecast_obj = summary.get("next_month_forecast", {})
-next_pred = float(forecast_obj.get("predicted_amount", summary["projected_end_of_month"]))
-next_trend = forecast_obj.get("trend", "Dengeli")
+    forecast_obj = summary.get("next_month_forecast", {})
+    next_pred = float(
+        forecast_obj.get("predicted_amount", summary["projected_end_of_month"])
+    )
+    next_trend = forecast_obj.get("trend", "Dengeli")
 
 
 # ==========================================
 # 5. SAYFA İÇERİKLERİ
 # ==========================================
-if selected_page == "Genel Bakış":
+if selected_page == "Genel Bakış" and summary is not None:
     change = summary["month_change_pct"]
     chg_pill = "pill-red" if change > 0 else "pill-green"
     sign = "+" if change > 0 else ""
@@ -849,10 +930,14 @@ if selected_page == "Genel Bakış":
     usage_pct = float(summary.get("budget_usage_pct", 0.0))
     usage_clamped = max(0.0, min(100.0, usage_pct))
     rem_pill = "pill-green" if rem >= 0 else "pill-red"
-    rem_accent = "#10B981" if usage_pct < 80 else ("#F59E0B" if usage_pct < 100 else "#EF4444")
+    rem_accent = (
+        "#10B981" if usage_pct < 80 else ("#F59E0B" if usage_pct < 100 else "#EF4444")
+    )
 
     h_score = int(summary["health_score"])
-    h_pill = "pill-green" if h_score >= 80 else ("pill-amber" if h_score >= 60 else "pill-red")
+    h_pill = (
+        "pill-green" if h_score >= 80 else ("pill-amber" if h_score >= 60 else "pill-red")
+    )
 
     st.markdown(
         f"""
@@ -1127,11 +1212,15 @@ elif selected_page == "İşlemler & Gelir":
 
     if incomes_list:
         df_inc = pd.DataFrame(incomes_list)
-        df_inc["created_at"] = pd.to_datetime(df_inc["created_at"]).dt.strftime("%d.%m.%Y %H:%M")
+        df_inc["created_at"] = pd.to_datetime(df_inc["created_at"]).dt.strftime(
+            "%d.%m.%Y %H:%M"
+        )
         df_inc["is_recurring"] = df_inc["is_recurring"].apply(
             lambda x: "Aylık" if x else "Tek Seferlik"
         )
-        inc_view = df_inc[["id", "created_at", "source", "category", "amount", "is_recurring"]]
+        inc_view = df_inc[
+            ["id", "created_at", "source", "category", "amount", "is_recurring"]
+        ]
         inc_view.columns = ["ID", "Tarih", "Gelir Kaynağı", "Kategori", "Tutar (₺)", "Tür"]
         st.dataframe(inc_view, width="stretch", hide_index=True)
 
@@ -1295,7 +1384,7 @@ elif selected_page == "İşlemler & Gelir":
             st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
-elif selected_page == "Tahmin & Simülasyon":
+elif selected_page == "Tahmin & Simülasyon" and summary is not None:
     col_s1, col_s2 = st.columns([1.15, 1])
     with col_s1:
         st.markdown(
@@ -1308,7 +1397,9 @@ elif selected_page == "Tahmin & Simülasyon":
             cut_pct = st.slider("Kesinti Oranı (%)", 5, 70, 25, 5)
             saved_so_far = round(cat_breakdown[target_cat] * (cut_pct / 100), 2)
             projected_saving = round(
-                (saved_so_far / max(1, summary["days_passed"])) * summary["days_in_month"], 2
+                (saved_so_far / max(1, summary["days_passed"]))
+                * summary["days_in_month"],
+                2,
             )
             new_projected_total = round(
                 summary["projected_end_of_month"] - projected_saving, 2
@@ -1366,9 +1457,15 @@ elif selected_page == "Tahmin & Simülasyon":
     with st.form("goal_simulator_form"):
         g_title = st.text_input("Hedef Adı", placeholder="Hedef adını girin")
         gc1, gc2, gc3 = st.columns(3)
-        g_target = gc1.number_input("Hedef Tutar (₺)", min_value=100.0, step=500.0, value=15000.0)
-        g_current = gc2.number_input("Mevcut Birikim (₺)", min_value=0.0, step=250.0, value=2500.0)
-        g_extra = gc3.number_input("Aylık Ek Katkı (₺)", min_value=0.0, step=250.0, value=500.0)
+        g_target = gc1.number_input(
+            "Hedef Tutar (₺)", min_value=100.0, step=500.0, value=15000.0
+        )
+        g_current = gc2.number_input(
+            "Mevcut Birikim (₺)", min_value=0.0, step=250.0, value=2500.0
+        )
+        g_extra = gc3.number_input(
+            "Aylık Ek Katkı (₺)", min_value=0.0, step=250.0, value=500.0
+        )
         if st.form_submit_button("Süreyi Hesapla", width="stretch") and g_title:
             g_data = local_goal_simulation(
                 g_target,
@@ -1488,8 +1585,12 @@ elif selected_page == "Hesap & Güvenlik":
         if mail_user.strip():
             st.caption(f"Bağlantı: {mask_email(mail_user.strip())}")
         m3, m4, m5 = st.columns([1, 1, 2])
-        mail_days = m3.number_input("Gün", min_value=1, max_value=365, value=30, key="sb_mail_days")
-        mail_max = m4.number_input("Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max")
+        mail_days = m3.number_input(
+            "Gün", min_value=1, max_value=365, value=30, key="sb_mail_days"
+        )
+        mail_max = m4.number_input(
+            "Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max"
+        )
         mail_subj = m5.text_input("Konu Filtresi", value="Ekstre", key="sb_mail_subj")
         push_api = st.checkbox(
             "Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api"
