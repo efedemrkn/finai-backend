@@ -70,7 +70,7 @@ components.html(
     width=0,
 )
 
-# --- SLATE & INDIGO DESIGN SYSTEM ---
+# --- OBSIDIAN EXECUTIVE / SLATE & INDIGO DESIGN SYSTEM ---
 st.markdown(
     """
 <style>
@@ -80,6 +80,7 @@ st.markdown(
         font-family: 'Inter', sans-serif;
         background-color: #0F172A;
         color: #F8FAFC;
+        font-variant-numeric: tabular-nums;
     }
 
     #MainMenu {visibility: hidden;}
@@ -117,6 +118,28 @@ st.markdown(
     section[data-testid="stSidebar"] {
         background-color: #111827;
         border-right: 1px solid #1E293B;
+    }
+
+    /* Sekme hizalama ve aktif vurgu */
+    div[data-baseweb="tab-list"] {
+        gap: 6px;
+        border-bottom: 1px solid #334155 !important;
+    }
+    button[data-baseweb="tab"] {
+        background: transparent !important;
+        color: #94A3B8 !important;
+        border-radius: 8px 8px 0 0 !important;
+        padding: 8px 14px !important;
+        font-weight: 600 !important;
+        font-size: 0.86rem !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #F8FAFC !important;
+        background: rgba(37, 99, 235, 0.16) !important;
+    }
+    div[data-baseweb="tab-highlight"] {
+        background-color: #3B82F6 !important;
+        height: 2px !important;
     }
 
     /* Profesyonel Sidebar Navigasyon */
@@ -401,9 +424,21 @@ for key, default in {
     "incomes_cache": [],
     "ocr_result": None,
     "login_mode": "user",
+    "_logout_requested": False,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
+
+# Widget oluşmadan önce güvenli çıkış sıfırlaması
+if st.session_state.pop("_logout_requested", False):
+    st.session_state.token = None
+    st.session_state.user_info = None
+    st.session_state.last_xai_results = []
+    st.session_state.expenses_cache = []
+    st.session_state.incomes_cache = []
+    st.session_state.ocr_result = None
+    st.session_state.login_mode = "user"
+    st.session_state.active_page = "Genel Bakış"
 
 
 def get_headers():
@@ -450,7 +485,7 @@ def sync_csv_to_api(target_csv: str = "data/transactions.csv") -> int:
         }
         try:
             res = requests.post(
-                f"{API_URL}/expenses", json=payload, headers=get_headers(), timeout=12
+                f"{API_URL}/expenses", json=payload, headers=get_headers(), timeout=15
             )
             if res.status_code in (200, 201):
                 synced.add(key)
@@ -764,7 +799,7 @@ if not admin_console_only:
     if summary_res.status_code != 200 or expenses_res.status_code != 200:
         st.error("Oturum verileri alınamadı. Tekrar giriş yapmayı dene.")
         if st.button("Giriş Ekranına Dön"):
-            st.session_state.token = None
+            st.session_state._logout_requested = True
             st.rerun()
         st.stop()
 
@@ -853,17 +888,7 @@ with st.sidebar:
 
     st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
     if st.button("Çıkış Yap", width="stretch"):
-        for k in [
-            "token",
-            "user_info",
-            "last_xai_results",
-            "expenses_cache",
-            "incomes_cache",
-            "ocr_result",
-        ]:
-            st.session_state[k] = [] if "cache" in k or "results" in k else None
-        st.session_state.login_mode = "user"
-        st.session_state.active_page = "Genel Bakış"
+        st.session_state._logout_requested = True
         st.rerun()
 
 
@@ -1515,7 +1540,6 @@ elif selected_page == "Asistan & Rapor":
     st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "Hesap & Güvenlik":
-    # Bölüm 1: Şifre Değiştirme
     st.markdown(
         '<div class="panel-card"><div class="panel-title">1. Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div></div>',
         unsafe_allow_html=True,
@@ -1543,7 +1567,6 @@ elif selected_page == "Hesap & Güvenlik":
                     st.error(pw_res.json().get("detail", "Şifre güncellenemedi."))
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # Bölüm 2: Bütçe & Demo Ayarları
     st.markdown(
         '<div class="panel-card"><div class="panel-title">2. Bütçe & Demo Ayarları</div><div class="panel-desc">Aylık hedef limiti yönetin veya sunum için örnek veri ekleyin</div></div>',
         unsafe_allow_html=True,
@@ -1576,7 +1599,6 @@ elif selected_page == "Hesap & Güvenlik":
                 st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # Bölüm 3: E-posta Otomatik Ekstre (IMAP)
     st.markdown(
         '<div class="panel-card"><div class="panel-title">3. E-posta Otomatik Ekstre (IMAP)</div><div class="panel-desc">Gmail üzerinden banka ekstrelerini çekip API ile eşitleyin</div></div>',
         unsafe_allow_html=True,
