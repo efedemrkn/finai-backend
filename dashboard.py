@@ -31,13 +31,14 @@ MONTHS_TR = {
     12: "Aralık",
 }
 
-NAV_PAGES = [
-    "Genel Bakış",
-    "İşlemler & Gelir",
-    "Tahmin & Simülasyon",
-    "Asistan & Rapor",
-    "Hesap & Güvenlik",
+NAV_ITEMS = [
+    ("Genel Bakış", "Özet, KPI & Grafikler"),
+    ("İşlemler & Gelir", "Defter, OCR & Ekstre"),
+    ("Tahmin & Simülasyon", "What-If, Anomali & Hedef"),
+    ("Asistan & Rapor", "AI Soru-Cevap & Dışa Aktarım"),
+    ("Hesap & Güvenlik", "Şifre, Bütçe & IMAP"),
 ]
+NAV_PAGES = [item[0] for item in NAV_ITEMS]
 
 CHART_COLORS = [
     "#3B82F6",
@@ -118,25 +119,46 @@ st.markdown(
         border-right: 1px solid #1E293B;
     }
 
+    /* Profesyonel Sidebar Navigasyon */
+    .nav-heading {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748B;
+        margin: 4px 0 8px 4px;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
+        display: none !important;
+    }
     section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: 8px;
-        padding: 8px 12px;
-        margin-bottom: 4px;
+        background: #0F172A;
+        border: 1px solid #1E293B;
+        border-radius: 10px;
+        padding: 10px 13px;
+        margin: 0 !important;
         color: #94A3B8 !important;
-        font-weight: 500;
-        transition: all 0.15s ease;
+        font-weight: 600;
+        font-size: 0.88rem;
+        transition: all 0.16s ease;
+        cursor: pointer;
     }
     section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
         background: #1E293B;
+        border-color: #334155;
         color: #F8FAFC !important;
     }
     section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] {
-        background: rgba(37, 99, 235, 0.18);
-        border-color: rgba(59, 130, 246, 0.45);
+        background: linear-gradient(90deg, rgba(37, 99, 235, 0.24) 0%, rgba(30, 41, 59, 0.95) 100%);
+        border: 1px solid #3B82F6;
+        border-left: 3px solid #60A5FA;
         color: #EFF6FF !important;
-        font-weight: 600;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.45);
     }
 
     .user-box {
@@ -277,11 +299,11 @@ st.markdown(
         border: 1px solid #334155;
         border-radius: 12px;
         padding: 18px 20px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
     }
     .panel-title {
         font-size: 0.98rem;
-        font-weight: 600;
+        font-weight: 700;
         color: #F8FAFC;
         margin: 0 0 4px 0;
     }
@@ -700,6 +722,7 @@ with st.sidebar:
                 <div style="font-size:0.75rem; color:#94A3B8;">Kişisel Finans & Karar Destek</div>
             </div>
         </div>
+        <div class="nav-heading">Modüller</div>
         """,
         unsafe_allow_html=True,
     )
@@ -760,7 +783,7 @@ with st.sidebar:
 
 
 # ==========================================
-# 4. ÜST BAŞLIK & KPI KARTLARI
+# 4. ÜST BAŞLIK
 # ==========================================
 col_h1, col_h2 = st.columns([4.3, 1.15])
 with col_h1:
@@ -792,79 +815,79 @@ with col_h2:
         width="stretch",
     )
 
-change = summary["month_change_pct"]
-chg_pill = "pill-red" if change > 0 else "pill-green"
-sign = "+" if change > 0 else ""
-
 forecast_obj = summary.get("next_month_forecast", {})
 next_pred = float(forecast_obj.get("predicted_amount", summary["projected_end_of_month"]))
 next_trend = forecast_obj.get("trend", "Dengeli")
-
-net_cf = float(cashflow_data.get("net_cashflow", 0.0))
-cf_pill = "pill-green" if net_cf >= 0 else "pill-red"
-sav_rate = float(cashflow_data.get("savings_rate", 0.0))
-
-rem = summary["remaining_budget"]
-usage_pct = float(summary.get("budget_usage_pct", 0.0))
-usage_clamped = max(0.0, min(100.0, usage_pct))
-rem_pill = "pill-green" if rem >= 0 else "pill-red"
-rem_accent = "#10B981" if usage_pct < 80 else ("#F59E0B" if usage_pct < 100 else "#EF4444")
-
-h_score = int(summary["health_score"])
-h_pill = "pill-green" if h_score >= 80 else ("pill-amber" if h_score >= 60 else "pill-red")
-
-st.markdown(
-    f"""
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-label">Bu Ay Harcama</div>
-            <div class="kpi-num">₺{summary['total_this_month']:,.0f}</div>
-            <span class="kpi-pill {chg_pill}">{sign}%{change} geçen aya göre</span>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Gelecek Ay Tahmini</div>
-            <div class="kpi-num">₺{next_pred:,.0f}</div>
-            <span class="kpi-pill pill-blue">{next_trend}</span>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Net Nakit Akışı</div>
-            <div class="kpi-num">₺{net_cf:,.0f}</div>
-            <span class="kpi-pill {cf_pill}">Tasarruf: %{sav_rate}</span>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Kalan Bütçe</div>
-            <div class="kpi-num">₺{rem:,.0f}</div>
-            <span class="kpi-pill {rem_pill}">Kullanım: %{usage_pct}</span>
-            <div class="bar-track"><div class="bar-fill" style="width:{usage_clamped}%; background:{rem_accent};"></div></div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Finansal Sağlık</div>
-            <div class="kpi-num">{h_score}<span style="font-size:0.95rem; color:#94A3B8; font-weight:600;">/100</span></div>
-            <span class="kpi-pill {h_pill}">{summary['health_label']}</span>
-            <div class="bar-track"><div class="bar-fill" style="width:{h_score}%; background:#3B82F6;"></div></div>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-for alert in summary.get("budget_alerts", []):
-    lvl = alert.get("level", "info")
-    box_cls = {
-        "critical": "alert-critical",
-        "warning": "alert-warning",
-        "success": "alert-success",
-    }.get(lvl, "alert-info")
-    st.markdown(
-        f'<div class="alert-box {box_cls}"><b>{alert.get("title", "Bildirim")}:</b> {alert.get("message", "")}</div>',
-        unsafe_allow_html=True,
-    )
 
 
 # ==========================================
 # 5. SAYFA İÇERİKLERİ
 # ==========================================
 if selected_page == "Genel Bakış":
+    change = summary["month_change_pct"]
+    chg_pill = "pill-red" if change > 0 else "pill-green"
+    sign = "+" if change > 0 else ""
+
+    net_cf = float(cashflow_data.get("net_cashflow", 0.0))
+    cf_pill = "pill-green" if net_cf >= 0 else "pill-red"
+    sav_rate = float(cashflow_data.get("savings_rate", 0.0))
+
+    rem = summary["remaining_budget"]
+    usage_pct = float(summary.get("budget_usage_pct", 0.0))
+    usage_clamped = max(0.0, min(100.0, usage_pct))
+    rem_pill = "pill-green" if rem >= 0 else "pill-red"
+    rem_accent = "#10B981" if usage_pct < 80 else ("#F59E0B" if usage_pct < 100 else "#EF4444")
+
+    h_score = int(summary["health_score"])
+    h_pill = "pill-green" if h_score >= 80 else ("pill-amber" if h_score >= 60 else "pill-red")
+
+    st.markdown(
+        f"""
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Bu Ay Harcama</div>
+                <div class="kpi-num">₺{summary['total_this_month']:,.0f}</div>
+                <span class="kpi-pill {chg_pill}">{sign}%{change} geçen aya göre</span>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Gelecek Ay Tahmini</div>
+                <div class="kpi-num">₺{next_pred:,.0f}</div>
+                <span class="kpi-pill pill-blue">{next_trend}</span>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Net Nakit Akışı</div>
+                <div class="kpi-num">₺{net_cf:,.0f}</div>
+                <span class="kpi-pill {cf_pill}">Tasarruf: %{sav_rate}</span>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Kalan Bütçe</div>
+                <div class="kpi-num">₺{rem:,.0f}</div>
+                <span class="kpi-pill {rem_pill}">Kullanım: %{usage_pct}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:{usage_clamped}%; background:{rem_accent};"></div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Finansal Sağlık</div>
+                <div class="kpi-num">{h_score}<span style="font-size:0.95rem; color:#94A3B8; font-weight:600;">/100</span></div>
+                <span class="kpi-pill {h_pill}">{summary['health_label']}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:{h_score}%; background:#3B82F6;"></div></div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    for alert in summary.get("budget_alerts", []):
+        lvl = alert.get("level", "info")
+        box_cls = {
+            "critical": "alert-critical",
+            "warning": "alert-warning",
+            "success": "alert-success",
+        }.get(lvl, "alert-info")
+        st.markdown(
+            f'<div class="alert-box {box_cls}"><b>{alert.get("title", "Bildirim")}:</b> {alert.get("message", "")}</div>',
+            unsafe_allow_html=True,
+        )
+
     col_left_1, col_right_1 = st.columns([1.35, 1])
 
     with col_left_1:
@@ -1056,7 +1079,7 @@ if selected_page == "Genel Bakış":
 
 elif selected_page == "İşlemler & Gelir":
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">Gelir Kaydı Ekle & Nakit Akışı</div></div>',
+        '<div class="panel-card"><div class="panel-title">Gelir Kaydı Ekle & Nakit Akışı</div><div class="panel-desc">Gelir girişi ve net nakit akışı takibi</div></div>',
         unsafe_allow_html=True,
     )
     with st.form("quick_income_form", clear_on_submit=True):
@@ -1114,9 +1137,10 @@ elif selected_page == "İşlemler & Gelir":
                 if d_res.status_code == 200:
                     st.success(f"#{int(del_inc_id)} numaralı gelir silindi.")
                     st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">Harcama Defteri</div></div>',
+        '<div class="panel-card"><div class="panel-title">Harcama Defteri</div><div class="panel-desc">Filtreleme, CSV indirme ve kayıt silme</div></div>',
         unsafe_allow_html=True,
     )
     if expenses_list:
@@ -1173,9 +1197,10 @@ elif selected_page == "İşlemler & Gelir":
                 if del_res.status_code == 200:
                     st.success(f"#{int(del_id)} numaralı işlem silindi.")
                     st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">Fiş OCR & Banka Ekstresi İçe Aktarma</div></div>',
+        '<div class="panel-card"><div class="panel-title">Fiş OCR & Banka Ekstresi İçe Aktarma</div><div class="panel-desc">Görsel veya CSV/XLSX dosyasından otomatik kayıt oluşturma</div></div>',
         unsafe_allow_html=True,
     )
     oc1, oc2 = st.columns(2)
@@ -1255,12 +1280,13 @@ elif selected_page == "İşlemler & Gelir":
                 )
             del st.session_state["parsed_statement"]
             st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "Tahmin & Simülasyon":
     col_s1, col_s2 = st.columns([1.15, 1])
     with col_s1:
         st.markdown(
-            '<div class="panel-card"><div class="panel-title">\'What-If\' Tasarruf Simülatörü</div></div>',
+            '<div class="panel-card"><div class="panel-title">\'What-If\' Tasarruf Simülatörü</div><div class="panel-desc">Kategori kesintisinin ay sonu ve yıllık etkisi</div></div>',
             unsafe_allow_html=True,
         )
         cat_breakdown = summary.get("category_breakdown", {})
@@ -1283,7 +1309,7 @@ elif selected_page == "Tahmin & Simülasyon":
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown(
-            '<div class="panel-card"><div class="panel-title">Sabit Gider & Abonelikler</div></div>',
+            '<div class="panel-card"><div class="panel-title">Sabit Gider & Abonelikler</div><div class="panel-desc">Tekrarlayan fatura ve abonelik kalemleri</div></div>',
             unsafe_allow_html=True,
         )
         for r in summary.get("recurring_items", []):
@@ -1295,7 +1321,7 @@ elif selected_page == "Tahmin & Simülasyon":
 
     with col_s2:
         st.markdown(
-            '<div class="panel-card"><div class="panel-title">Gelecek Ay Harcama Tahmini</div></div>',
+            '<div class="panel-card"><div class="panel-title">Gelecek Ay Harcama Tahmini</div><div class="panel-desc">Güven aralıklı aylık projeksiyon</div></div>',
             unsafe_allow_html=True,
         )
         if forecast_obj.get("predicted_amount", 0.0) > 0:
@@ -1306,7 +1332,7 @@ elif selected_page == "Tahmin & Simülasyon":
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown(
-            '<div class="panel-card"><div class="panel-title">Anomali & Sapma Tespiti</div></div>',
+            '<div class="panel-card"><div class="panel-title">Anomali & Sapma Tespiti</div><div class="panel-desc">Ortalamanın üzerinde kalan işlemler</div></div>',
             unsafe_allow_html=True,
         )
         anomalies = summary.get("anomalies", [])
@@ -1321,7 +1347,7 @@ elif selected_page == "Tahmin & Simülasyon":
         st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">Hedef & Birikim Süresi Hesaplayıcı</div></div>',
+        '<div class="panel-card"><div class="panel-title">Hedef & Birikim Süresi Hesaplayıcı</div><div class="panel-desc">Birikim hedefine ulaşma süresini hesaplayın</div></div>',
         unsafe_allow_html=True,
     )
     with st.form("goal_simulator_form"):
@@ -1340,6 +1366,7 @@ elif selected_page == "Tahmin & Simülasyon":
             )
             st.progress(min(1.0, float(g_data["progress_percent"]) / 100.0))
             st.info(g_data["status_message"])
+    st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "Asistan & Rapor":
     st.markdown(
@@ -1360,42 +1387,44 @@ elif selected_page == "Asistan & Rapor":
             st.info(ask_res.json().get("answer", ""))
         else:
             st.error("Asistan yanıt veremedi.")
+    st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "Hesap & Güvenlik":
-    _, mid, _ = st.columns([0.5, 1.4, 0.5])
-    with mid:
-        st.markdown(
-            '<div class="panel-card"><div class="panel-title">Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div>',
-            unsafe_allow_html=True,
-        )
-        with st.form("change_password_form", clear_on_submit=True):
-            old_pw = st.text_input("Mevcut Şifre", type="password")
-            new_pw = st.text_input("Yeni Şifre", type="password")
-            new_pw2 = st.text_input("Yeni Şifre (Tekrar)", type="password")
-            if st.form_submit_button("Şifreyi Güncelle", width="stretch"):
-                if not old_pw or not new_pw:
-                    st.error("Tüm alanları doldurun.")
-                elif new_pw != new_pw2:
-                    st.error("Yeni şifreler eşleşmiyor.")
+    # Bölüm 1: Şifre Değiştirme
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">1. Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div>',
+        unsafe_allow_html=True,
+    )
+    with st.form("change_password_form", clear_on_submit=True):
+        p1, p2, p3 = st.columns(3)
+        old_pw = p1.text_input("Mevcut Şifre", type="password")
+        new_pw = p2.text_input("Yeni Şifre", type="password")
+        new_pw2 = p3.text_input("Yeni Şifre (Tekrar)", type="password")
+        if st.form_submit_button("Şifreyi Güncelle", width="stretch"):
+            if not old_pw or not new_pw:
+                st.error("Tüm alanları doldurun.")
+            elif new_pw != new_pw2:
+                st.error("Yeni şifreler eşleşmiyor.")
+            else:
+                pw_res = requests.put(
+                    f"{API_URL}/users/password",
+                    json={"current_password": old_pw, "new_password": new_pw},
+                    headers=get_headers(),
+                    timeout=15,
+                )
+                if pw_res.status_code == 200:
+                    st.success("Şifre güncellendi.")
                 else:
-                    pw_res = requests.put(
-                        f"{API_URL}/users/password",
-                        json={"current_password": old_pw, "new_password": new_pw},
-                        headers=get_headers(),
-                        timeout=15,
-                    )
-                    if pw_res.status_code == 200:
-                        st.success("Şifre güncellendi.")
-                    else:
-                        st.error(pw_res.json().get("detail", "Şifre güncellenemedi."))
-        st.markdown("</div>", unsafe_allow_html=True)
+                    st.error(pw_res.json().get("detail", "Şifre güncellenemedi."))
+    st.markdown("</div>", unsafe_allow_html=True)
 
-    b_col, m_col = st.columns(2)
-    with b_col:
-        st.markdown(
-            '<div class="panel-card"><div class="panel-title">Bütçe & Demo Ayarları</div></div>',
-            unsafe_allow_html=True,
-        )
+    # Bölüm 2: Bütçe & Demo Ayarları
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">2. Bütçe & Demo Ayarları</div><div class="panel-desc">Aylık hedef limiti yönetin veya sunum için örnek veri ekleyin</div>',
+        unsafe_allow_html=True,
+    )
+    b1, b2 = st.columns([2, 1])
+    with b1:
         current_budget = float(user.get("monthly_budget", 15000.0))
         new_budget = st.number_input(
             "Aylık Bütçe Limiti (₺)", min_value=500.0, value=current_budget, step=500.0
@@ -1411,6 +1440,8 @@ elif selected_page == "Hesap & Güvenlik":
                 st.session_state.user_info["monthly_budget"] = new_budget
                 st.success("Bütçe güncellendi.")
                 st.rerun()
+    with b2:
+        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
         if st.button("Demo Verisi Ekle (+45 Kayıt)", width="stretch"):
             res = requests.post(
                 f"{API_URL}/demo/seed", headers=get_headers(), timeout=20
@@ -1418,58 +1449,54 @@ elif selected_page == "Hesap & Güvenlik":
             if res.status_code == 200:
                 st.success("Demo verileri eklendi.")
                 st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
-    with m_col:
-        st.markdown(
-            '<div class="panel-card"><div class="panel-title">E-posta Otomatik Ekstre (IMAP)</div></div>',
-            unsafe_allow_html=True,
+    # Bölüm 3: E-posta Otomatik Ekstre (IMAP)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">3. E-posta Otomatik Ekstre (IMAP)</div><div class="panel-desc">Gmail üzerinden banka ekstrelerini çekip API ile eşitleyin</div>',
+        unsafe_allow_html=True,
+    )
+    if sync_bank_emails is None:
+        st.warning("`email_ingest.py` bulunamadı.")
+    else:
+        m1, m2 = st.columns(2)
+        mail_user = m1.text_input(
+            "Gmail Adresi",
+            value=os.getenv("MAIL_USER", ""),
+            placeholder="ornek@gmail.com",
+            key="sb_mail_user",
         )
-        if sync_bank_emails is None:
-            st.warning("`email_ingest.py` bulunamadı.")
-        else:
-            mail_user = st.text_input(
-                "Gmail Adresi",
-                value=os.getenv("MAIL_USER", ""),
-                placeholder="ornek@gmail.com",
-                key="sb_mail_user",
-            )
-            if mail_user.strip():
-                st.caption(f"Bağlantı: {mask_email(mail_user.strip())}")
-            mail_pass = st.text_input(
-                "Uygulama Şifresi",
-                value=os.getenv("MAIL_PASS", ""),
-                type="password",
-                key="sb_mail_pass",
-            )
-            mail_days = st.number_input(
-                "Gün", min_value=1, max_value=365, value=30, key="sb_mail_days"
-            )
-            mail_max = st.number_input(
-                "Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max"
-            )
-            mail_subj = st.text_input("Konu Filtresi", value="Ekstre", key="sb_mail_subj")
-            push_api = st.checkbox(
-                "Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api"
-            )
-            if st.button("E-postadan Ekstre Çek", width="stretch", key="sb_mail_btn"):
-                clean_user = mail_user.strip()
-                clean_pass = mail_pass.replace(" ", "").strip()
-                if not clean_user or not clean_pass:
-                    st.error("Gmail adresi ve 16 haneli uygulama şifresi gerekli.")
-                else:
-                    os.environ["MAIL_USER"] = clean_user
-                    os.environ["MAIL_PASS"] = clean_pass
-                    added = sync_bank_emails(
-                        target_csv="data/transactions.csv",
-                        subject_filter=mail_subj.strip() or "Ekstre",
-                        days_back=int(mail_days),
-                        max_emails=int(mail_max),
-                        timeout=15,
-                    )
-                    pushed = (
-                        sync_csv_to_api("data/transactions.csv") if push_api else 0
-                    )
-                    st.success(f"{added} kayıt çekildi, {pushed} kayıt API'ye aktarıldı.")
-                    st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+        mail_pass = m2.text_input(
+            "Uygulama Şifresi",
+            value=os.getenv("MAIL_PASS", ""),
+            type="password",
+            key="sb_mail_pass",
+        )
+        if mail_user.strip():
+            st.caption(f"Bağlantı: {mask_email(mail_user.strip())}")
+        m3, m4, m5 = st.columns([1, 1, 2])
+        mail_days = m3.number_input("Gün", min_value=1, max_value=365, value=30, key="sb_mail_days")
+        mail_max = m4.number_input("Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max")
+        mail_subj = m5.text_input("Konu Filtresi", value="Ekstre", key="sb_mail_subj")
+        push_api = st.checkbox(
+            "Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api"
+        )
+        if st.button("E-postadan Ekstre Çek", width="stretch", key="sb_mail_btn"):
+            clean_user = mail_user.strip()
+            clean_pass = mail_pass.replace(" ", "").strip()
+            if not clean_user or not clean_pass:
+                st.error("Gmail adresi ve 16 haneli uygulama şifresi gerekli.")
+            else:
+                os.environ["MAIL_USER"] = clean_user
+                os.environ["MAIL_PASS"] = clean_pass
+                added = sync_bank_emails(
+                    target_csv="data/transactions.csv",
+                    subject_filter=mail_subj.strip() or "Ekstre",
+                    days_back=int(mail_days),
+                    max_emails=int(mail_max),
+                    timeout=15,
+                )
+                pushed = sync_csv_to_api("data/transactions.csv") if push_api else 0
+                st.success(f"{added} kayıt çekildi, {pushed} kayıt API'ye aktarıldı.")
+                st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
