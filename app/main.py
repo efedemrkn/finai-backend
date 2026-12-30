@@ -37,7 +37,7 @@ def ensure_user_columns():
         # Geçici tek seferlik admin ataması (test sonrası kaldırabilirsin)
         conn.execute(
             text(
-                "UPDATE users SET role = 'admin', is_active = TRUE WHERE username = 'efe'"
+                "UPDATE users SET role = 'admin', is_active = TRUE WHERE LOWER(TRIM(username)) = 'efe'"
             )
         )
 
@@ -57,6 +57,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+def bootstrap_admin_user():
+    db = database.SessionLocal()
+    try:
+        user = (
+            db.query(models.User)
+            .filter(models.User.username.ilike("efe"))
+            .first()
+        )
+        if user and (
+            getattr(user, "role", "user") != "admin"
+            or getattr(user, "is_active", True) is False
+        ):
+            user.role = "admin"
+            user.is_active = True
+            db.commit()
+    finally:
+        db.close()
 
 
 class ChangePasswordRequest(BaseModel):
