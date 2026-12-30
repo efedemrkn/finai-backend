@@ -1,4 +1,6 @@
 from datetime import datetime
+import os
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -6,6 +8,11 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+
+try:
+    from email_ingest import sync_bank_emails
+except Exception:
+    sync_bank_emails = None
 
 API_URL = "https://finai-backend-1.onrender.com"
 
@@ -336,6 +343,34 @@ if "ocr_result" not in st.session_state:
 
 def get_headers():
     return {"Authorization": f"Bearer {st.session_state.token}"}
+
+
+def sync_csv_to_api(target_csv: str = "data/transactions.csv") -> int:
+    csv_path = Path(target_csv)
+    if not csv_path.exists() or not st.session_state.token:
+        return 0
+    df = pd.read_csv(csv_path)
+    if df.empty:
+        return 0
+    synced_file = Path("data/api_synced_rows.txt")
+    synced_file.parent.mkdir(parents=True, exist_ok=True)
+    synced = set(synced_file.read_text(encoding="utf-8").splitlines()) if synced_file.exists() else set()
+    pushed = 0
+    for idx, r in df.iterrows():
+        key = f"{idx}|{r.get('tarih','')}|{r.get('aciklama','')}|{r.get('tutar','')}"
+        if key in synced:
+            continue
+        payload = {
+            "description": str(r.get("aciklama", "E-posta Ekstresi")),
+            "amount": abs(float(r.get("tutar", 0.0))),
+            "category": str(r.get("kategori", "Diğer")),
+        }
+        res = requests.post(f"{API_URL}/expenses", json=payload, headers=get_headers(), timeout=10)
+        if res.status_code in (200, 201):
+            synced.add(key)
+            pushed += 1
+    synced_file.write_text("\n".join(sorted(synced)), encoding="utf-8")
+    return pushed
 
 
 def local_goal_simulation(
@@ -715,6 +750,52 @@ else:
                         st.rerun()
                     else:
                         st.error("Fiş kaydedilemedi.")
+
+        # --- E-POSTA OTOMATİK EKSTRE ÇEKME (IMAP) ---
+        with st.expander("E-posta Otomatik Ekstre (IMAP)"):
+            if sync_bank_emails is None:
+                st.warning("`email_ingest.py` bulunamadı.")
+            else:
+                mail_user = st.text_input(
+                    "Gmail Adresi",
+                    value=os.getenv("MAIL_USER", ""),
+                    placeholder="ornek@gmail.com",
+                    key="sb_mail_user",
+                )
+                mail_pass = st.text_input(
+                    "Uygulama Şifresi",
+                    value=os.getenv("MAIL_PASS", ""),
+                    type="password",
+                    key="sb_mail_pass",
+                )
+                m_col1, m_col2 = st.columns(2)
+                with m_col1:
+                    mail_days = st.number_input("Gün", min_value=1, max_value=365, value=30, key="sb_mail_days")
+                with m_col2:
+                    mail_max = st.number_input("Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max")
+                mail_subj = st.text_input("Konu Filtresi", value="Ekstre", key="sb_mail_subj")
+                push_api = st.checkbox("Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api")
+
+                if st.button("E-postadan Ekstre Çek", width="stretch", key="sb_mail_btn"):
+                    if not mail_user or not mail_pass:
+                        st.error("Gmail adresi ve 16 haneli uygulama şifresi gerekli.")
+                    else:
+                        os.environ["MAIL_USER"] = mail_user.strip()
+                        os.environ["MAIL_PASS"] = mail_pass.strip()
+                        with st.spinner("E-postalar taranıyor..."):
+                            try:
+                                added = sync_bank_emails(
+                                    target_csv="data/transactions.csv",
+                                    subject_filter=mail_subj.strip() or "Ekstre",
+                                    days_back=int(mail_days),
+                                    max_emails=int(mail_max),
+                                    timeout=15,
+                                )
+                                pushed = sync_csv_to_api("data/transactions.csv") if push_api else 0
+                                st.success(f"{added} kayıt çekildi, {pushed} kayıt API'ye aktarıldı.")
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(f"E-posta senkron hatası: {exc}")
 
         if st.session_state.last_xai_results:
             st.markdown(
@@ -1564,6 +1645,20 @@ else:
             """,
                 unsafe_allow_html=True,
             )
+            mail_csv_path = Path("data/transactions.csv")
+            if mail_csv_path.exists():
+                try:
+                    df_mail_tx = pd.read_csv(mail_csv_path)
+                    if not df_mail_tx.empty:
+                        st.caption(f"E-postadan çekilen son kayıtlar ({len(df_mail_tx)} satır):")
+                        st.dataframe(df_mail_tx.tail(10), width="stretch", hide_index=True)
+                        if st.button("E-posta CSV Kayıtlarını API'ye Gönder", key="mail_csv_push_btn"):
+                            pushed_cnt = sync_csv_to_api("data/transactions.csv")
+                            st.success(f"{pushed_cnt} yeni e-posta kaydı API'ye gönderildi.")
+                            st.rerun()
+                except Exception:
+                    pass
+
             stmt_file = st.file_uploader(
                 "Ekstre dosyası seç", type=["csv", "xlsx", "xls"], key="stmt_uploader"
             )
