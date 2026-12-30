@@ -6,6 +6,7 @@ from typing import List
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from . import auth, database, models, schemas
@@ -28,6 +29,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
 
 
 @app.post("/register", status_code=status.HTTP_201_CREATED)
@@ -78,6 +84,23 @@ def update_budget(
         "message": "Aylık bütçe hedefi güncellendi",
         "monthly_budget": current_user.monthly_budget,
     }
+
+
+@app.put("/users/password")
+def change_password(
+    payload: ChangePasswordRequest,
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    if not auth.verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Mevcut şifre hatalı")
+    if len(payload.new_password) < 6:
+        raise HTTPException(
+            status_code=400, detail="Yeni şifre en az 6 karakter olmalıdır"
+        )
+    current_user.hashed_password = auth.get_password_hash(payload.new_password)
+    db.commit()
+    return {"message": "Şifre başarıyla güncellendi"}
 
 
 @app.post("/expenses", response_model=schemas.ExpenseResponse)
@@ -333,7 +356,10 @@ def get_analytics_summary(
 
 
 @app.post("/statements/parse")
-async def parse_statement_endpoint(file: UploadFile = File(...)):
+async def parse_statement_endpoint(
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(auth.get_current_user),
+):
     contents = await file.read()
     try:
         df = parse_statement_file(contents, file.filename or "statement.csv")
@@ -343,7 +369,10 @@ async def parse_statement_endpoint(file: UploadFile = File(...)):
 
 
 @app.post("/assistant/ask")
-def ask_assistant_endpoint(payload: dict):
+def ask_assistant_endpoint(
+    payload: dict,
+    current_user: models.User = Depends(auth.get_current_user),
+):
     question = str(payload.get("question", ""))
     expenses = payload.get("expenses", [])
     answer = answer_finance_question(question, expenses)
