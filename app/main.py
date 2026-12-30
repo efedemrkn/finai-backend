@@ -34,6 +34,12 @@ def ensure_user_columns():
                     "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE NOT NULL"
                 )
             )
+        # Geçici tek seferlik admin ataması (test sonrası kaldırabilirsin)
+        conn.execute(
+            text(
+                "UPDATE users SET role = 'admin', is_active = TRUE WHERE username = 'efe'"
+            )
+        )
 
 
 ensure_user_columns()
