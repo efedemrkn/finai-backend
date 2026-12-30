@@ -124,14 +124,23 @@ def get_profile(
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(auth.get_current_user),
 ):
-    db.refresh(current_user)
+    db.expire_all()
+    row = db.execute(
+        text(
+            "SELECT id, username, full_name, monthly_budget, role, is_active FROM users WHERE id = :uid"
+        ),
+        {"uid": current_user.id},
+    ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
+    mapping = row._mapping
     return {
-        "id": current_user.id,
-        "username": current_user.username,
-        "full_name": current_user.full_name,
-        "monthly_budget": current_user.monthly_budget,
-        "role": getattr(current_user, "role", "user"),
-        "is_active": getattr(current_user, "is_active", True),
+        "id": mapping["id"],
+        "username": mapping["username"],
+        "full_name": mapping["full_name"],
+        "monthly_budget": mapping["monthly_budget"],
+        "role": mapping["role"] or "user",
+        "is_active": bool(mapping["is_active"]),
     }
 
 
@@ -150,15 +159,18 @@ def make_me_admin(
     db.commit()
     db.expire_all()
 
-    verified_role = db.execute(
-        text("SELECT role FROM users WHERE id = :uid"),
+    row = db.execute(
+        text("SELECT id, username, role, is_active FROM users WHERE id = :uid"),
         {"uid": current_user.id},
-    ).scalar()
+    ).fetchone()
+
+    db_url = str(database.engine.url)
+    safe_url = db_url.split("@")[-1] if "@" in db_url else db_url
 
     return {
         "status": "ok",
-        "username": current_user.username,
-        "role": verified_role,
+        "db_url": safe_url,
+        "row": dict(row._mapping) if row else None,
     }
 
 
