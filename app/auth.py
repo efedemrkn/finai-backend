@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from . import database, models
 
@@ -57,8 +58,15 @@ def get_current_user(
     return user
 
 
-def require_admin(current_user: models.User = Depends(get_current_user)):
-    if getattr(current_user, "role", "user") != "admin":
+def require_admin(
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    role = db.execute(
+        text("SELECT role FROM users WHERE id = :uid"),
+        {"uid": current_user.id},
+    ).scalar()
+    if (role or "").strip().lower() != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Yönetici yetkisi gerekli",
