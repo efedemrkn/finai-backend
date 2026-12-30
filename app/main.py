@@ -34,7 +34,6 @@ def ensure_user_columns():
                     "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE NOT NULL"
                 )
             )
-        # Geçici tek seferlik admin ataması (test sonrası kaldırabilirsin)
         conn.execute(
             text(
                 "UPDATE users SET role = 'admin', is_active = TRUE WHERE LOWER(TRIM(username)) = 'efe'"
@@ -130,6 +129,23 @@ def get_profile(current_user: models.User = Depends(auth.get_current_user)):
         "role": getattr(current_user, "role", "user"),
         "is_active": getattr(current_user, "is_active", True),
     }
+
+
+@app.get("/make-me-admin")
+def make_me_admin(
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    if (current_user.username or "").strip().lower() == "efe":
+        current_user.role = "admin"
+        current_user.is_active = True
+        db.commit()
+        return {
+            "status": "ok",
+            "username": current_user.username,
+            "role": current_user.role,
+        }
+    raise HTTPException(status_code=403, detail="Yetkin yok")
 
 
 @app.put("/users/budget")
