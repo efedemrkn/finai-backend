@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from . import auth, database, models, schemas
@@ -15,6 +16,27 @@ from .assistant import answer_finance_question, parse_statement_file
 from .ml_model import engine as ml_engine
 
 models.Base.metadata.create_all(bind=database.engine)
+
+
+def ensure_user_columns():
+    inspector = inspect(database.engine)
+    if "users" not in inspector.get_table_names():
+        return
+    cols = {c["name"] for c in inspector.get_columns("users")}
+    with database.engine.begin() as conn:
+        if "role" not in cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN role VARCHAR DEFAULT 'user' NOT NULL")
+            )
+        if "is_active" not in cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE NOT NULL"
+                )
+            )
+
+
+ensure_user_columns()
 
 app = FastAPI(
     title="FinAI - Akıllı Kişisel Finans & Tahmin API",
@@ -36,6 +58,12 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
 
 
+class AdminUserUpdate(BaseModel):
+    monthly_budget: float | None = None
+    role: str | None = None
+    is_active: bool | None = None
+
+
 @app.post("/register", status_code=status.HTTP_201_CREATED)
 def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
     if db.query(models.User).filter(models.User.username == user.username).first():
@@ -44,6 +72,8 @@ def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
         username=user.username,
         full_name=user.full_name,
         hashed_password=auth.get_password_hash(user.password),
+        role="user",
+        is_active=True,
     )
     db.add(new_user)
     db.commit()
@@ -58,6 +88,8 @@ def login(
     user = db.query(models.User).filter(models.User.username == form_data.username).first()
     if not user or not auth.verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı")
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(status_code=403, detail="Hesabınız pasife alınmış")
     access_token = auth.create_access_token(data={"sub": user.username})
     return {"access_token": access_token, "token_type": "bearer"}
 
@@ -69,6 +101,8 @@ def get_profile(current_user: models.User = Depends(auth.get_current_user)):
         "username": current_user.username,
         "full_name": current_user.full_name,
         "monthly_budget": current_user.monthly_budget,
+        "role": getattr(current_user, "role", "user"),
+        "is_active": getattr(current_user, "is_active", True),
     }
 
 
@@ -101,6 +135,75 @@ def change_password(
     current_user.hashed_password = auth.get_password_hash(payload.new_password)
     db.commit()
     return {"message": "Şifre başarıyla güncellendi"}
+
+
+@app.get("/admin/overview")
+def admin_overview(
+    db: Session = Depends(database.get_db),
+    _: models.User = Depends(auth.require_admin),
+):
+    users = db.query(models.User).all()
+    expenses = db.query(models.Expense).all()
+    incomes = db.query(models.Income).all()
+    return {
+        "total_users": len(users),
+        "active_users": sum(1 for u in users if getattr(u, "is_active", True)),
+        "admin_count": sum(1 for u in users if getattr(u, "role", "user") == "admin"),
+        "total_expenses_amount": round(sum(e.amount for e in expenses), 2),
+        "total_incomes_amount": round(sum(i.amount for i in incomes), 2),
+        "expense_count": len(expenses),
+        "income_count": len(incomes),
+    }
+
+
+@app.get("/admin/users")
+def admin_list_users(
+    db: Session = Depends(database.get_db),
+    _: models.User = Depends(auth.require_admin),
+):
+    users = db.query(models.User).order_by(models.User.id.asc()).all()
+    result = []
+    for u in users:
+        exp_q = db.query(models.Expense).filter(models.Expense.owner_id == u.id).all()
+        inc_q = db.query(models.Income).filter(models.Income.owner_id == u.id).all()
+        result.append(
+            {
+                "id": u.id,
+                "username": u.username,
+                "full_name": u.full_name,
+                "role": getattr(u, "role", "user"),
+                "is_active": getattr(u, "is_active", True),
+                "monthly_budget": u.monthly_budget,
+                "expense_count": len(exp_q),
+                "expense_total": round(sum(e.amount for e in exp_q), 2),
+                "income_total": round(sum(i.amount for i in inc_q), 2),
+            }
+        )
+    return result
+
+
+@app.patch("/admin/users/{user_id}")
+def admin_update_user(
+    user_id: int,
+    payload: AdminUserUpdate,
+    db: Session = Depends(database.get_db),
+    admin_user: models.User = Depends(auth.require_admin),
+):
+    target = db.query(models.User).filter(models.User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
+    if payload.monthly_budget is not None:
+        target.monthly_budget = payload.monthly_budget
+    if payload.role in ("user", "admin"):
+        target.role = payload.role
+    if payload.is_active is not None:
+        if target.id == admin_user.id and not payload.is_active:
+            raise HTTPException(
+                status_code=400, detail="Kendi hesabını pasife alamazsın"
+            )
+        target.is_active = payload.is_active
+    db.commit()
+    return {"message": "Kullanıcı güncellendi"}
 
 
 @app.post("/expenses", response_model=schemas.ExpenseResponse)
