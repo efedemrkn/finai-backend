@@ -554,7 +554,7 @@ def login_and_load_profile(username: str, password: str) -> tuple[bool, str]:
         res = requests.post(
             f"{API_URL}/login",
             data={"username": username.strip(), "password": password},
-            timeout=25,
+            timeout=45,
         )
         if res.status_code != 200:
             detail = ""
@@ -568,15 +568,15 @@ def login_and_load_profile(username: str, password: str) -> tuple[bool, str]:
         profile_res = requests.get(
             f"{API_URL}/users/me",
             headers={"Authorization": f"Bearer {token}"},
-            timeout=25,
+            timeout=45,
         )
         if profile_res.status_code == 200:
             st.session_state.user_info = profile_res.json()
         return True, ""
     except requests.Timeout:
         return False, "Backend sunucusu uyanıyor (timeout). Birkaç saniye sonra tekrar dene."
-    except Exception:
-        return False, "Backend API sunucusuna bağlanılamadı."
+    except Exception as exc:
+        return False, f"Backend API sunucusuna bağlanılamadı: {exc}"
 
 
 # ==========================================
@@ -653,22 +653,37 @@ if not st.session_state.token:
                 submit_reg = st.form_submit_button("Hesabı Oluştur", width="stretch")
 
                 if submit_reg:
-                    try:
-                        res = requests.post(
-                            f"{API_URL}/register",
-                            json={
-                                "username": new_username.strip(),
-                                "password": new_password,
-                                "full_name": new_fullname.strip(),
-                            },
-                            timeout=20,
-                        )
-                        if res.status_code == 201:
-                            st.success("Hesap oluşturuldu. Giriş Yap sekmesinden devam edebilirsin.")
-                        else:
-                            st.error(res.json().get("detail", "Kayıt sırasında hata oluştu."))
-                    except Exception:
-                        st.error("Kayıt sırasında bağlantı hatası oluştu.")
+                    u = new_username.strip()
+                    f = new_fullname.strip()
+                    if not u or not f or len(new_password) < 4:
+                        st.warning("Ad Soyad, Kullanıcı Adı ve en az 4 karakterli şifre girin.")
+                    else:
+                        try:
+                            res = requests.post(
+                                f"{API_URL}/register",
+                                json={
+                                    "username": u,
+                                    "password": new_password,
+                                    "full_name": f,
+                                },
+                                timeout=45,
+                            )
+                            if res.status_code in (200, 201):
+                                st.success(
+                                    "Hesap oluşturuldu. Giriş Yap sekmesinden devam edebilirsin."
+                                )
+                            else:
+                                try:
+                                    err_msg = res.json().get("detail", res.text)
+                                except Exception:
+                                    err_msg = res.text
+                                st.error(f"Kayıt başarısız ({res.status_code}): {err_msg}")
+                        except requests.Timeout:
+                            st.error(
+                                "Sunucu uyanıyor (timeout). Birkaç saniye sonra tekrar dene."
+                            )
+                        except Exception as exc:
+                            st.error(f"Bağlantı hatası: {exc}")
 
         with tab_admin:
             with st.form("admin_login_form"):
@@ -737,10 +752,10 @@ incomes_list = []
 if not admin_console_only:
     try:
         summary_res = requests.get(
-            f"{API_URL}/analytics/summary", headers=get_headers(), timeout=25
+            f"{API_URL}/analytics/summary", headers=get_headers(), timeout=45
         )
         expenses_res = requests.get(
-            f"{API_URL}/expenses", headers=get_headers(), timeout=25
+            f"{API_URL}/expenses", headers=get_headers(), timeout=45
         )
     except Exception:
         st.error("Analitik verileri alınamadı. Backend sunucusunu kontrol et.")
@@ -759,11 +774,11 @@ if not admin_console_only:
 
     try:
         cf_res = requests.get(
-            f"{API_URL}/cashflow/summary", headers=get_headers(), timeout=15
+            f"{API_URL}/cashflow/summary", headers=get_headers(), timeout=20
         )
         if cf_res.status_code == 200:
             cashflow_data = cf_res.json()
-        inc_res = requests.get(f"{API_URL}/incomes", headers=get_headers(), timeout=15)
+        inc_res = requests.get(f"{API_URL}/incomes", headers=get_headers(), timeout=20)
         if inc_res.status_code == 200:
             st.session_state.incomes_cache = inc_res.json()
     except Exception:
@@ -815,7 +830,7 @@ with st.sidebar:
                     f"{API_URL}/expenses/smart",
                     json={"raw_text": raw_input},
                     headers=get_headers(),
-                    timeout=15,
+                    timeout=20,
                 )
                 if res.status_code == 200:
                     st.session_state.last_xai_results = res.json().get("items", [])
@@ -1502,7 +1517,7 @@ elif selected_page == "Asistan & Rapor":
 elif selected_page == "Hesap & Güvenlik":
     # Bölüm 1: Şifre Değiştirme
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">1. Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div>',
+        '<div class="panel-card"><div class="panel-title">1. Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div></div>',
         unsafe_allow_html=True,
     )
     with st.form("change_password_form", clear_on_submit=True):
@@ -1530,7 +1545,7 @@ elif selected_page == "Hesap & Güvenlik":
 
     # Bölüm 2: Bütçe & Demo Ayarları
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">2. Bütçe & Demo Ayarları</div><div class="panel-desc">Aylık hedef limiti yönetin veya sunum için örnek veri ekleyin</div>',
+        '<div class="panel-card"><div class="panel-title">2. Bütçe & Demo Ayarları</div><div class="panel-desc">Aylık hedef limiti yönetin veya sunum için örnek veri ekleyin</div></div>',
         unsafe_allow_html=True,
     )
     b1, b2 = st.columns([2, 1])
@@ -1563,7 +1578,7 @@ elif selected_page == "Hesap & Güvenlik":
 
     # Bölüm 3: E-posta Otomatik Ekstre (IMAP)
     st.markdown(
-        '<div class="panel-card"><div class="panel-title">3. E-posta Otomatik Ekstre (IMAP)</div><div class="panel-desc">Gmail üzerinden banka ekstrelerini çekip API ile eşitleyin</div>',
+        '<div class="panel-card"><div class="panel-title">3. E-posta Otomatik Ekstre (IMAP)</div><div class="panel-desc">Gmail üzerinden banka ekstrelerini çekip API ile eşitleyin</div></div>',
         unsafe_allow_html=True,
     )
     if sync_bank_emails is None:
@@ -1616,8 +1631,8 @@ elif selected_page == "Hesap & Güvenlik":
     st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "Yönetici Paneli" and is_admin:
-    ov_res = requests.get(f"{API_URL}/admin/overview", headers=get_headers(), timeout=15)
-    us_res = requests.get(f"{API_URL}/admin/users", headers=get_headers(), timeout=15)
+    ov_res = requests.get(f"{API_URL}/admin/overview", headers=get_headers(), timeout=20)
+    us_res = requests.get(f"{API_URL}/admin/users", headers=get_headers(), timeout=20)
 
     if ov_res.status_code == 200 and us_res.status_code == 200:
         ov = ov_res.json()
