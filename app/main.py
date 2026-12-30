@@ -120,7 +120,11 @@ def login(
 
 
 @app.get("/users/me")
-def get_profile(current_user: models.User = Depends(auth.get_current_user)):
+def get_profile(
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    db.refresh(current_user)
     return {
         "id": current_user.id,
         "username": current_user.username,
@@ -136,16 +140,26 @@ def make_me_admin(
     db: Session = Depends(database.get_db),
     current_user: models.User = Depends(auth.get_current_user),
 ):
-    if (current_user.username or "").strip().lower() == "efe":
-        current_user.role = "admin"
-        current_user.is_active = True
-        db.commit()
-        return {
-            "status": "ok",
-            "username": current_user.username,
-            "role": current_user.role,
-        }
-    raise HTTPException(status_code=403, detail="Yetkin yok")
+    if (current_user.username or "").strip().lower() != "efe":
+        raise HTTPException(status_code=403, detail="Yetkin yok")
+
+    db.execute(
+        text("UPDATE users SET role = 'admin', is_active = TRUE WHERE id = :uid"),
+        {"uid": current_user.id},
+    )
+    db.commit()
+    db.expire_all()
+
+    verified_role = db.execute(
+        text("SELECT role FROM users WHERE id = :uid"),
+        {"uid": current_user.id},
+    ).scalar()
+
+    return {
+        "status": "ok",
+        "username": current_user.username,
+        "role": verified_role,
+    }
 
 
 @app.put("/users/budget")
