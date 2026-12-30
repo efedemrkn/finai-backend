@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, database, models, schemas
@@ -32,6 +33,12 @@ def ensure_user_columns():
             conn.execute(
                 text(
                     "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE NOT NULL"
+                )
+            )
+        if "monthly_budget" not in cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE users ADD COLUMN monthly_budget FLOAT DEFAULT 15000.0 NOT NULL"
                 )
             )
         conn.execute(
@@ -91,18 +98,36 @@ class AdminUserUpdate(BaseModel):
 
 @app.post("/register", status_code=status.HTTP_201_CREATED)
 def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
-    if db.query(models.User).filter(models.User.username == user.username).first():
+    username = (user.username or "").strip()
+    full_name = (user.full_name or "").strip()
+    if not username or not full_name or not user.password:
+        raise HTTPException(status_code=400, detail="Tüm alanlar zorunludur")
+
+    if db.query(models.User).filter(models.User.username == username).first():
         raise HTTPException(status_code=400, detail="Bu kullanıcı adı zaten alınmış")
-    new_user = models.User(
-        username=user.username,
-        full_name=user.full_name,
-        hashed_password=auth.get_password_hash(user.password),
-        role="user",
-        is_active=True,
-    )
-    db.add(new_user)
-    db.commit()
-    return {"message": "Hesap başarıyla oluşturuldu"}
+
+    try:
+        hashed_pw = auth.get_password_hash(user.password)
+        new_user = models.User(
+            username=username,
+            full_name=full_name,
+            hashed_password=hashed_pw,
+            role="user",
+            is_active=True,
+        )
+        if hasattr(models.User, "monthly_budget"):
+            new_user.monthly_budget = 15000.0
+        db.add(new_user)
+        db.commit()
+        return {"message": "Hesap başarıyla oluşturuldu"}
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Bu kullanıcı adı zaten alınmış")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Kayıt hatası: {exc}")
 
 
 @app.post("/login", response_model=schemas.Token)
@@ -141,36 +166,6 @@ def get_profile(
         "monthly_budget": mapping["monthly_budget"],
         "role": mapping["role"] or "user",
         "is_active": bool(mapping["is_active"]),
-    }
-
-
-@app.get("/make-me-admin")
-def make_me_admin(
-    db: Session = Depends(database.get_db),
-    current_user: models.User = Depends(auth.get_current_user),
-):
-    if (current_user.username or "").strip().lower() != "efe":
-        raise HTTPException(status_code=403, detail="Yetkin yok")
-
-    db.execute(
-        text("UPDATE users SET role = 'admin', is_active = TRUE WHERE id = :uid"),
-        {"uid": current_user.id},
-    )
-    db.commit()
-    db.expire_all()
-
-    row = db.execute(
-        text("SELECT id, username, role, is_active FROM users WHERE id = :uid"),
-        {"uid": current_user.id},
-    ).fetchone()
-
-    db_url = str(database.engine.url)
-    safe_url = db_url.split("@")[-1] if "@" in db_url else db_url
-
-    return {
-        "status": "ok",
-        "db_url": safe_url,
-        "row": dict(row._mapping) if row else None,
     }
 
 
