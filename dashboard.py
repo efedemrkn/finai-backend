@@ -556,7 +556,12 @@ def login_and_load_profile(username: str, password: str) -> tuple[bool, str]:
             timeout=25,
         )
         if res.status_code != 200:
-            return False, "Kullanıcı adı veya şifre hatalı."
+            detail = ""
+            try:
+                detail = res.json().get("detail", "")
+            except Exception:
+                detail = ""
+            return False, detail or "Kullanıcı adı veya şifre hatalı."
         token = res.json()["access_token"]
         st.session_state.token = token
         profile_res = requests.get(
@@ -667,6 +672,13 @@ if not st.session_state.token:
 # ==========================================
 user = st.session_state.user_info or {}
 active_name = user.get("full_name") or user.get("username") or "Kullanıcı"
+is_admin = user.get("role") == "admin"
+pages = list(NAV_PAGES)
+if is_admin:
+    pages.append("Yönetici Paneli")
+if st.session_state.active_page not in pages:
+    st.session_state.active_page = "Genel Bakış"
+
 now_dt = datetime.now()
 tr_period = f"{MONTHS_TR[now_dt.month]} {now_dt.year}"
 
@@ -713,13 +725,14 @@ incomes_list = st.session_state.incomes_cache
 # 3. SOL MENÜ NAVİGASYONU & HIZLI GİRİŞ
 # ==========================================
 with st.sidebar:
+    role_badge = "Yönetici (Admin)" if is_admin else "Kişisel Finans & Karar Destek"
     st.markdown(
         f"""
         <div class="user-box">
             <div class="avatar">{get_initials(active_name)}</div>
             <div>
                 <div style="font-size:0.98rem; font-weight:700; color:#F8FAFC; line-height:1.25;">{active_name}</div>
-                <div style="font-size:0.75rem; color:#94A3B8;">Kişisel Finans & Karar Destek</div>
+                <div style="font-size:0.75rem; color:#94A3B8;">{role_badge}</div>
             </div>
         </div>
         <div class="nav-heading">Modüller</div>
@@ -729,7 +742,7 @@ with st.sidebar:
 
     selected_page = st.radio(
         "Sayfalar",
-        NAV_PAGES,
+        pages,
         key="active_page",
         label_visibility="collapsed",
     )
@@ -1500,3 +1513,105 @@ elif selected_page == "Hesap & Güvenlik":
                 st.success(f"{added} kayıt çekildi, {pushed} kayıt API'ye aktarıldı.")
                 st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
+
+elif selected_page == "Yönetici Paneli" and is_admin:
+    ov_res = requests.get(f"{API_URL}/admin/overview", headers=get_headers(), timeout=15)
+    us_res = requests.get(f"{API_URL}/admin/users", headers=get_headers(), timeout=15)
+
+    if ov_res.status_code == 200 and us_res.status_code == 200:
+        ov = ov_res.json()
+        users_list = us_res.json()
+        users_df = pd.DataFrame(users_list)
+
+        st.markdown(
+            f"""
+            <div class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="kpi-card">
+                    <div class="kpi-label">Toplam Kullanıcı</div>
+                    <div class="kpi-num">{ov['total_users']}</div>
+                    <span class="kpi-pill pill-blue">Admin: {ov['admin_count']}</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Aktif Hesap</div>
+                    <div class="kpi-num">{ov['active_users']}</div>
+                    <span class="kpi-pill pill-green">Erişim Açık</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Sistem Harcama</div>
+                    <div class="kpi-num">₺{ov['total_expenses_amount']:,.0f}</div>
+                    <span class="kpi-pill pill-amber">{ov['expense_count']} kayıt</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Sistem Gelir</div>
+                    <div class="kpi-num">₺{ov['total_incomes_amount']:,.0f}</div>
+                    <span class="kpi-pill pill-green">{ov['income_count']} kayıt</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">1. Kullanıcı Dizini</div><div class="panel-desc">Kayıtlı kullanıcıların rol, bütçe ve işlem özetleri</div></div>',
+            unsafe_allow_html=True,
+        )
+        search = st.text_input("Kullanıcı ara", placeholder="Kullanıcı adı veya ad soyad")
+        view_df = users_df.copy()
+        if search.strip() and not view_df.empty:
+            mask = view_df["username"].str.contains(
+                search, case=False, na=False
+            ) | view_df["full_name"].fillna("").str.contains(
+                search, case=False, na=False
+            )
+            view_df = view_df[mask]
+        st.dataframe(view_df, width="stretch", hide_index=True)
+
+        csv_users = view_df.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            "Kullanıcı Listesini CSV İndir",
+            data=csv_users,
+            file_name=f"FinAI_Kullanicilar_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">2. Kullanıcı Yetki, Bütçe & Durum Yönetimi</div><div class="panel-desc">Seçili hesabın rolünü, aylık bütçe limitini veya aktiflik durumunu güncelleyin</div></div>',
+            unsafe_allow_html=True,
+        )
+        if not users_df.empty:
+            with st.form("admin_user_edit_form"):
+                c1, c2, c3, c4 = st.columns(4)
+                target_id = c1.selectbox("Kullanıcı ID", users_df["id"].tolist())
+                row = users_df[users_df["id"] == target_id].iloc[0]
+                new_role = c2.selectbox(
+                    "Rol",
+                    ["user", "admin"],
+                    index=0 if row["role"] == "user" else 1,
+                )
+                new_budget = c3.number_input(
+                    "Aylık Bütçe (₺)",
+                    min_value=0.0,
+                    value=float(row["monthly_budget"] or 0.0),
+                    step=500.0,
+                )
+                new_active = c4.checkbox("Aktif Hesap", value=bool(row["is_active"]))
+                if st.form_submit_button("Değişiklikleri Kaydet", width="stretch"):
+                    patch_res = requests.patch(
+                        f"{API_URL}/admin/users/{int(target_id)}",
+                        json={
+                            "role": new_role,
+                            "monthly_budget": float(new_budget),
+                            "is_active": bool(new_active),
+                        },
+                        headers=get_headers(),
+                        timeout=15,
+                    )
+                    if patch_res.status_code == 200:
+                        st.success("Kullanıcı bilgileri güncellendi.")
+                        st.rerun()
+                    else:
+                        st.error(patch_res.json().get("detail", "Güncelleme başarısız."))
+        st.markdown("</div>", unsafe_allow_html=True)
+    else:
+        st.error("Yönetici verileri alınamadı. Yetki veya API durumunu kontrol et.")
