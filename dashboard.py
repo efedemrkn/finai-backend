@@ -39,7 +39,15 @@ NAV_PAGES = [
     "Hesap & Güvenlik",
 ]
 
-CHART_COLORS = ["#3B82F6", "#0EA5E9", "#10B981", "#6366F1", "#64748B", "#38BDF8", "#94A3B8"]
+CHART_COLORS = [
+    "#3B82F6",
+    "#0EA5E9",
+    "#10B981",
+    "#6366F1",
+    "#64748B",
+    "#38BDF8",
+    "#94A3B8",
+]
 
 st.set_page_config(
     page_title="FinAI | Kişisel Finans & Karar Destek Paneli",
@@ -699,10 +707,9 @@ with st.sidebar:
     selected_page = st.radio(
         "Sayfalar",
         NAV_PAGES,
-        index=NAV_PAGES.index(st.session_state.active_page),
+        key="active_page",
         label_visibility="collapsed",
     )
-    st.session_state.active_page = selected_page
 
     st.divider()
     st.markdown("#### Hızlı Harcama Girişi (NLP)")
@@ -740,7 +747,14 @@ with st.sidebar:
 
     st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
     if st.button("Çıkış Yap", width="stretch"):
-        for k in ["token", "user_info", "last_xai_results", "expenses_cache", "incomes_cache", "ocr_result"]:
+        for k in [
+            "token",
+            "user_info",
+            "last_xai_results",
+            "expenses_cache",
+            "incomes_cache",
+            "ocr_result",
+        ]:
             st.session_state[k] = [] if "cache" in k or "results" in k else None
         st.rerun()
 
@@ -836,7 +850,11 @@ st.markdown(
 
 for alert in summary.get("budget_alerts", []):
     lvl = alert.get("level", "info")
-    box_cls = {"critical": "alert-critical", "warning": "alert-warning", "success": "alert-success"}.get(lvl, "alert-info")
+    box_cls = {
+        "critical": "alert-critical",
+        "warning": "alert-warning",
+        "success": "alert-success",
+    }.get(lvl, "alert-info")
     st.markdown(
         f'<div class="alert-box {box_cls}"><b>{alert.get("title", "Bildirim")}:</b> {alert.get("message", "")}</div>',
         unsafe_allow_html=True,
@@ -900,75 +918,165 @@ if selected_page == "Genel Bakış":
     if expenses_list:
         c1, c2 = st.columns(2)
         with c1:
-            st.markdown('<div class="panel-card"><div class="panel-title">Kategori Bazlı Dağılım</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="panel-card"><div class="panel-title">Kategori Bazlı Dağılım</div></div>',
+                unsafe_allow_html=True,
+            )
             cat_data = summary.get("category_breakdown", {})
             if cat_data:
-                fig_pie = px.pie(names=list(cat_data.keys()), values=list(cat_data.values()), hole=0.62, color_discrete_sequence=CHART_COLORS)
+                fig_pie = px.pie(
+                    names=list(cat_data.keys()),
+                    values=list(cat_data.values()),
+                    hole=0.62,
+                    color_discrete_sequence=CHART_COLORS,
+                )
                 fig_pie.update_traces(textinfo="percent+label", textfont_size=11)
-                fig_pie.update_layout(paper_bgcolor="rgba(0,0,0,0)", font=dict(color="#E2E8F0"), margin=dict(t=16, b=16, l=10, r=10), height=300, showlegend=False)
+                fig_pie.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#E2E8F0"),
+                    margin=dict(t=16, b=16, l=10, r=10),
+                    height=300,
+                    showlegend=False,
+                )
                 st.plotly_chart(fig_pie, width="stretch")
             st.markdown("</div>", unsafe_allow_html=True)
 
         with c2:
-            st.markdown('<div class="panel-card"><div class="panel-title">Bütçe Kullanım Göstergesi</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="panel-card"><div class="panel-title">Bütçe Kullanım Göstergesi</div></div>',
+                unsafe_allow_html=True,
+            )
             fig_gauge = go.Figure(
                 go.Indicator(
                     mode="gauge+number+delta",
                     value=summary["total_this_month"],
                     number={"prefix": "₺", "font": {"size": 30, "color": "#F8FAFC"}},
-                    delta={"reference": summary["monthly_budget"], "increasing": {"color": "#EF4444"}, "decreasing": {"color": "#10B981"}},
+                    delta={
+                        "reference": summary["monthly_budget"],
+                        "increasing": {"color": "#EF4444"},
+                        "decreasing": {"color": "#10B981"},
+                    },
                     gauge={
-                        "axis": {"range": [0, max(summary["monthly_budget"] * 1.2, summary["projected_end_of_month"] * 1.1)], "tickcolor": "#94A3B8"},
-                        "bar": {"color": "#2563EB" if summary["total_this_month"] <= summary["monthly_budget"] else "#EF4444"},
+                        "axis": {
+                            "range": [
+                                0,
+                                max(
+                                    summary["monthly_budget"] * 1.2,
+                                    summary["projected_end_of_month"] * 1.1,
+                                ),
+                            ],
+                            "tickcolor": "#94A3B8",
+                        },
+                        "bar": {
+                            "color": "#2563EB"
+                            if summary["total_this_month"] <= summary["monthly_budget"]
+                            else "#EF4444"
+                        },
                         "bgcolor": "#0F172A",
                         "borderwidth": 0,
-                        "threshold": {"line": {"color": "#EF4444", "width": 3}, "thickness": 0.8, "value": summary["monthly_budget"]},
+                        "threshold": {
+                            "line": {"color": "#EF4444", "width": 3},
+                            "thickness": 0.8,
+                            "value": summary["monthly_budget"],
+                        },
                     },
                 )
             )
-            fig_gauge.update_layout(paper_bgcolor="rgba(0,0,0,0)", font=dict(color="#E2E8F0"), margin=dict(t=24, b=10, l=20, r=20), height=300)
+            fig_gauge.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#E2E8F0"),
+                margin=dict(t=24, b=10, l=20, r=20),
+                height=300,
+            )
             st.plotly_chart(fig_gauge, width="stretch")
             st.markdown("</div>", unsafe_allow_html=True)
 
         c3, c4 = st.columns(2)
         with c3:
-            st.markdown('<div class="panel-card"><div class="panel-title">Geçen Ay vs. Bu Ay</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="panel-card"><div class="panel-title">Geçen Ay vs. Bu Ay</div></div>',
+                unsafe_allow_html=True,
+            )
             curr_cats = summary.get("category_breakdown", {})
             prev_cats = summary.get("prev_category_breakdown", {})
             all_cats = sorted(set(curr_cats) | set(prev_cats))
             if all_cats:
-                fig_bar = go.Figure(data=[
-                    go.Bar(name="Geçen Ay", x=all_cats, y=[prev_cats.get(c, 0) for c in all_cats], marker_color="#475569"),
-                    go.Bar(name="Bu Ay", x=all_cats, y=[curr_cats.get(c, 0) for c in all_cats], marker_color="#2563EB"),
-                ])
-                fig_bar.update_layout(barmode="group", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#E2E8F0"), height=275, margin=dict(t=16, b=16, l=10, r=10))
+                fig_bar = go.Figure(
+                    data=[
+                        go.Bar(
+                            name="Geçen Ay",
+                            x=all_cats,
+                            y=[prev_cats.get(c, 0) for c in all_cats],
+                            marker_color="#475569",
+                        ),
+                        go.Bar(
+                            name="Bu Ay",
+                            x=all_cats,
+                            y=[curr_cats.get(c, 0) for c in all_cats],
+                            marker_color="#2563EB",
+                        ),
+                    ]
+                )
+                fig_bar.update_layout(
+                    barmode="group",
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#E2E8F0"),
+                    height=275,
+                    margin=dict(t=16, b=16, l=10, r=10),
+                )
                 st.plotly_chart(fig_bar, width="stretch")
             st.markdown("</div>", unsafe_allow_html=True)
 
         with c4:
-            st.markdown('<div class="panel-card"><div class="panel-title">Haftalık Harcama Dağılımı</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="panel-card"><div class="panel-title">Haftalık Harcama Dağılımı</div></div>',
+                unsafe_allow_html=True,
+            )
             w_data = summary.get("weekday_breakdown", {})
             if w_data:
                 days_list = list(w_data.keys())
                 vals_list = list(w_data.values())
-                colors = ["#3B82F6" if d == summary.get("peak_day") else "#475569" for d in days_list]
-                fig_week = go.Figure(data=[go.Bar(x=days_list, y=vals_list, marker_color=colors)])
-                fig_week.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#E2E8F0"), height=275, margin=dict(t=16, b=16, l=10, r=10))
+                colors = [
+                    "#3B82F6" if d == summary.get("peak_day") else "#475569"
+                    for d in days_list
+                ]
+                fig_week = go.Figure(
+                    data=[go.Bar(x=days_list, y=vals_list, marker_color=colors)]
+                )
+                fig_week.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(color="#E2E8F0"),
+                    height=275,
+                    margin=dict(t=16, b=16, l=10, r=10),
+                )
                 st.plotly_chart(fig_week, width="stretch")
             st.markdown("</div>", unsafe_allow_html=True)
 
 elif selected_page == "İşlemler & Gelir":
-    st.markdown('<div class="panel-card"><div class="panel-title">Gelir Kaydı Ekle & Nakit Akışı</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">Gelir Kaydı Ekle & Nakit Akışı</div></div>',
+        unsafe_allow_html=True,
+    )
     with st.form("quick_income_form", clear_on_submit=True):
         ic1, ic2, ic3, ic4 = st.columns([2, 1.2, 1.4, 1])
         inc_source = ic1.text_input("Gelir Kaynağı", placeholder="Maaş / Burs")
         inc_amount = ic2.number_input("Tutar (₺)", min_value=1.0, step=100.0, value=15000.0)
-        inc_cat = ic3.selectbox("Kategori", ["Maaş / Burs", "Freelance", "Ek Gelir", "Yatırım", "Genel Gelir"])
+        inc_cat = ic3.selectbox(
+            "Kategori",
+            ["Maaş / Burs", "Freelance", "Ek Gelir", "Yatırım", "Genel Gelir"],
+        )
         inc_rec = ic4.checkbox("Düzenli Aylık", value=True)
         if st.form_submit_button("Geliri Kaydet", width="stretch") and inc_source.strip():
             inc_res = requests.post(
                 f"{API_URL}/incomes",
-                json={"source": inc_source.strip(), "amount": float(inc_amount), "category": inc_cat, "is_recurring": bool(inc_rec)},
+                json={
+                    "source": inc_source.strip(),
+                    "amount": float(inc_amount),
+                    "category": inc_cat,
+                    "is_recurring": bool(inc_rec),
+                },
                 headers=get_headers(),
                 timeout=15,
             )
@@ -984,42 +1092,71 @@ elif selected_page == "İşlemler & Gelir":
     if incomes_list:
         df_inc = pd.DataFrame(incomes_list)
         df_inc["created_at"] = pd.to_datetime(df_inc["created_at"]).dt.strftime("%d.%m.%Y %H:%M")
-        df_inc["is_recurring"] = df_inc["is_recurring"].apply(lambda x: "Aylık" if x else "Tek Seferlik")
+        df_inc["is_recurring"] = df_inc["is_recurring"].apply(
+            lambda x: "Aylık" if x else "Tek Seferlik"
+        )
         inc_view = df_inc[["id", "created_at", "source", "category", "amount", "is_recurring"]]
         inc_view.columns = ["ID", "Tarih", "Gelir Kaynağı", "Kategori", "Tutar (₺)", "Tür"]
         st.dataframe(inc_view, width="stretch", hide_index=True)
 
         col_idel1, col_idel2 = st.columns([1, 3])
-        del_inc_id = col_idel1.number_input("Silinecek Gelir ID", min_value=1, step=1, key="del_inc_id_input")
+        del_inc_id = col_idel1.number_input(
+            "Silinecek Gelir ID", min_value=1, step=1, key="del_inc_id_input"
+        )
         with col_idel2:
             st.markdown("<br>", unsafe_allow_html=True)
             if st.button("Gelir Kaydını Sil", key="del_inc_btn"):
-                d_res = requests.delete(f"{API_URL}/incomes/{int(del_inc_id)}", headers=get_headers(), timeout=15)
+                d_res = requests.delete(
+                    f"{API_URL}/incomes/{int(del_inc_id)}",
+                    headers=get_headers(),
+                    timeout=15,
+                )
                 if d_res.status_code == 200:
                     st.success(f"#{int(del_inc_id)} numaralı gelir silindi.")
                     st.rerun()
 
-    st.markdown('<div class="panel-card"><div class="panel-title">Harcama Defteri</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">Harcama Defteri</div></div>',
+        unsafe_allow_html=True,
+    )
     if expenses_list:
         df_manage = pd.DataFrame(expenses_list)
         df_manage["created_at"] = pd.to_datetime(df_manage["created_at"])
         col_f1, col_f2, col_f3 = st.columns([1.5, 1.5, 1.2])
-        selected_cat = col_f1.selectbox("Kategori", ["Tümü"] + sorted(df_manage["category"].unique().tolist()))
+        selected_cat = col_f1.selectbox(
+            "Kategori", ["Tümü"] + sorted(df_manage["category"].unique().tolist())
+        )
         search_query = col_f2.text_input("Açıklama Ara", placeholder="Açıklamada ara...")
         with col_f3:
             st.markdown("<br>", unsafe_allow_html=True)
-            csv_data = df_manage[["id", "created_at", "description", "category", "amount"]].to_csv(index=False).encode("utf-8-sig")
-            st.download_button("CSV İndir", data=csv_data, file_name=f"Finans_Ekstre_{datetime.now().strftime('%Y%m%d')}.csv", mime="text/csv", width="stretch")
+            csv_data = (
+                df_manage[["id", "created_at", "description", "category", "amount"]]
+                .to_csv(index=False)
+                .encode("utf-8-sig")
+            )
+            st.download_button(
+                "CSV İndir",
+                data=csv_data,
+                file_name=f"Finans_Ekstre_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                width="stretch",
+            )
 
         filtered = df_manage.copy()
         if selected_cat != "Tümü":
             filtered = filtered[filtered["category"] == selected_cat]
         if search_query:
-            filtered = filtered[filtered["description"].str.contains(search_query, case=False, na=False)]
+            filtered = filtered[
+                filtered["description"].str.contains(search_query, case=False, na=False)
+            ]
 
-        display_df = filtered[["id", "created_at", "description", "category", "amount", "is_ai_categorized"]].copy()
+        display_df = filtered[
+            ["id", "created_at", "description", "category", "amount", "is_ai_categorized"]
+        ].copy()
         display_df["created_at"] = display_df["created_at"].dt.strftime("%d.%m.%Y %H:%M")
-        display_df["is_ai_categorized"] = display_df["is_ai_categorized"].apply(lambda x: "AI NLP" if x else "Manuel")
+        display_df["is_ai_categorized"] = display_df["is_ai_categorized"].apply(
+            lambda x: "AI NLP" if x else "Manuel"
+        )
         display_df.columns = ["ID", "Tarih", "Açıklama", "Kategori", "Tutar (₺)", "Kaynak"]
         st.dataframe(display_df, width="stretch", hide_index=True)
 
@@ -1028,79 +1165,165 @@ elif selected_page == "İşlemler & Gelir":
         with col_del2:
             st.markdown("<br>", unsafe_allow_html=True)
             if st.button("İşlemi Sil"):
-                del_res = requests.delete(f"{API_URL}/expenses/{int(del_id)}", headers=get_headers(), timeout=15)
+                del_res = requests.delete(
+                    f"{API_URL}/expenses/{int(del_id)}",
+                    headers=get_headers(),
+                    timeout=15,
+                )
                 if del_res.status_code == 200:
                     st.success(f"#{int(del_id)} numaralı işlem silindi.")
                     st.rerun()
 
-    st.markdown('<div class="panel-card"><div class="panel-title">Fiş OCR & Banka Ekstresi İçe Aktarma</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">Fiş OCR & Banka Ekstresi İçe Aktarma</div></div>',
+        unsafe_allow_html=True,
+    )
     oc1, oc2 = st.columns(2)
     with oc1:
-        uploaded_receipt = st.file_uploader("Fiş görseli seçin", type=["jpg", "jpeg", "png"], key="receipt_ocr_uploader")
+        uploaded_receipt = st.file_uploader(
+            "Fiş görseli seçin",
+            type=["jpg", "jpeg", "png"],
+            key="receipt_ocr_uploader",
+        )
         if uploaded_receipt is not None and st.button("Fişi Tara", width="stretch"):
-            files = {"file": (uploaded_receipt.name, uploaded_receipt.getvalue(), uploaded_receipt.type)}
-            ocr_res = requests.post(f"{API_URL}/ocr/scan", files=files, headers=get_headers(), timeout=25)
+            files = {
+                "file": (
+                    uploaded_receipt.name,
+                    uploaded_receipt.getvalue(),
+                    uploaded_receipt.type,
+                )
+            }
+            ocr_res = requests.post(
+                f"{API_URL}/ocr/scan", files=files, headers=get_headers(), timeout=25
+            )
             if ocr_res.status_code == 200:
                 st.session_state.ocr_result = ocr_res.json()
         if st.session_state.ocr_result:
             o_res = st.session_state.ocr_result
-            st.markdown(f'<div class="xai-box"><b>{o_res.get("description", "Fiş")}</b> — ₺{float(o_res.get("amount", 0.0)):,.2f} ({o_res.get("category", "Diğer")})</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="xai-box"><b>{o_res.get("description", "Fiş")}</b> — ₺{float(o_res.get("amount", 0.0)):,.2f} ({o_res.get("category", "Diğer")})</div>',
+                unsafe_allow_html=True,
+            )
             if st.button("Fişi Harcamalara Ekle", width="stretch"):
-                save_ocr = requests.post(f"{API_URL}/expenses", json={"description": o_res.get("description", "Fiş Harcaması"), "amount": float(o_res.get("amount", 0.0)), "category": o_res.get("category", "Diğer")}, headers=get_headers(), timeout=15)
+                save_ocr = requests.post(
+                    f"{API_URL}/expenses",
+                    json={
+                        "description": o_res.get("description", "Fiş Harcaması"),
+                        "amount": float(o_res.get("amount", 0.0)),
+                        "category": o_res.get("category", "Diğer"),
+                    },
+                    headers=get_headers(),
+                    timeout=15,
+                )
                 if save_ocr.status_code in (200, 201):
                     st.session_state.ocr_result = None
                     st.rerun()
     with oc2:
-        stmt_file = st.file_uploader("Ekstre dosyası seç", type=["csv", "xlsx", "xls"], key="stmt_uploader")
+        stmt_file = st.file_uploader(
+            "Ekstre dosyası seç", type=["csv", "xlsx", "xls"], key="stmt_uploader"
+        )
         if stmt_file is not None and st.button("Ekstreyi Analiz Et", width="stretch"):
-            files = {"file": (stmt_file.name, stmt_file.getvalue(), stmt_file.type or "text/csv")}
-            res = requests.post(f"{API_URL}/statements/parse", files=files, headers=get_headers(), timeout=25)
+            files = {
+                "file": (
+                    stmt_file.name,
+                    stmt_file.getvalue(),
+                    stmt_file.type or "text/csv",
+                )
+            }
+            res = requests.post(
+                f"{API_URL}/statements/parse",
+                files=files,
+                headers=get_headers(),
+                timeout=25,
+            )
             if res.status_code == 200:
                 st.session_state["parsed_statement"] = res.json().get("rows", [])
                 st.dataframe(st.session_state["parsed_statement"], width="stretch")
-        if st.session_state.get("parsed_statement") and st.button("Satırları Harcamalara Kaydet", width="stretch"):
+        if st.session_state.get("parsed_statement") and st.button(
+            "Satırları Harcamalara Kaydet", width="stretch"
+        ):
             for row in st.session_state["parsed_statement"]:
-                requests.post(f"{API_URL}/expenses", json={"description": row["description"], "amount": row["amount"], "category": row["category"]}, headers=get_headers(), timeout=15)
+                requests.post(
+                    f"{API_URL}/expenses",
+                    json={
+                        "description": row["description"],
+                        "amount": row["amount"],
+                        "category": row["category"],
+                    },
+                    headers=get_headers(),
+                    timeout=15,
+                )
             del st.session_state["parsed_statement"]
             st.rerun()
 
 elif selected_page == "Tahmin & Simülasyon":
     col_s1, col_s2 = st.columns([1.15, 1])
     with col_s1:
-        st.markdown('<div class="panel-card"><div class="panel-title">\'What-If\' Tasarruf Simülatörü</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">\'What-If\' Tasarruf Simülatörü</div></div>',
+            unsafe_allow_html=True,
+        )
         cat_breakdown = summary.get("category_breakdown", {})
         if cat_breakdown:
             target_cat = st.selectbox("Kategori Seçin", list(cat_breakdown.keys()))
             cut_pct = st.slider("Kesinti Oranı (%)", 5, 70, 25, 5)
             saved_so_far = round(cat_breakdown[target_cat] * (cut_pct / 100), 2)
-            projected_saving = round((saved_so_far / max(1, summary["days_passed"])) * summary["days_in_month"], 2)
-            new_projected_total = round(summary["projected_end_of_month"] - projected_saving, 2)
-            st.markdown(f'<div class="sim-box"><b>Aylık Ek Tasarruf:</b> +₺{projected_saving:,.2f}<br><b>Yeni Ay Sonu Tahmini:</b> ₺{new_projected_total:,.2f}<br><b>Yıllık Etki:</b> +₺{projected_saving*12:,.2f}</div>', unsafe_allow_html=True)
+            projected_saving = round(
+                (saved_so_far / max(1, summary["days_passed"])) * summary["days_in_month"], 2
+            )
+            new_projected_total = round(
+                summary["projected_end_of_month"] - projected_saving, 2
+            )
+            st.markdown(
+                f'<div class="sim-box"><b>Aylık Ek Tasarruf:</b> +₺{projected_saving:,.2f}<br><b>Yeni Ay Sonu Tahmini:</b> ₺{new_projected_total:,.2f}<br><b>Yıllık Etki:</b> +₺{projected_saving*12:,.2f}</div>',
+                unsafe_allow_html=True,
+            )
         else:
             st.info("Simülasyon için harcama kaydı ekleyin.")
         st.markdown("</div>", unsafe_allow_html=True)
 
-        st.markdown('<div class="panel-card"><div class="panel-title">Sabit Gider & Abonelikler</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">Sabit Gider & Abonelikler</div></div>',
+            unsafe_allow_html=True,
+        )
         for r in summary.get("recurring_items", []):
-            st.markdown(f'<div class="recurring-box"><b>{r["description"]}</b> ({r["category"]}) — ₺{r["amount"]:,.2f}</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="recurring-box"><b>{r["description"]}</b> ({r["category"]}) — ₺{r["amount"]:,.2f}</div>',
+                unsafe_allow_html=True,
+            )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_s2:
-        st.markdown('<div class="panel-card"><div class="panel-title">Gelecek Ay Harcama Tahmini</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">Gelecek Ay Harcama Tahmini</div></div>',
+            unsafe_allow_html=True,
+        )
         if forecast_obj.get("predicted_amount", 0.0) > 0:
-            st.markdown(f'<div class="sim-box"><div style="font-size:1.3rem;font-weight:700;">₺{float(forecast_obj.get("predicted_amount", 0.0)):,.2f}</div>Aralık: <b>₺{float(forecast_obj.get("lower_bound", 0.0)):,.2f} – ₺{float(forecast_obj.get("upper_bound", 0.0)):,.2f}</b> • {next_trend}</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="sim-box"><div style="font-size:1.3rem;font-weight:700;">₺{float(forecast_obj.get("predicted_amount", 0.0)):,.2f}</div>Aralık: <b>₺{float(forecast_obj.get("lower_bound", 0.0)):,.2f} – ₺{float(forecast_obj.get("upper_bound", 0.0)):,.2f}</b> • {next_trend}</div>',
+                unsafe_allow_html=True,
+            )
         st.markdown("</div>", unsafe_allow_html=True)
 
-        st.markdown('<div class="panel-card"><div class="panel-title">Anomali & Sapma Tespiti</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">Anomali & Sapma Tespiti</div></div>',
+            unsafe_allow_html=True,
+        )
         anomalies = summary.get("anomalies", [])
         if anomalies:
             for item in anomalies:
-                st.markdown(f'<div class="anomaly-box"><b>{item["description"]}</b> ({item["category"]}) — ₺{item["amount"]:,.2f} • {item["ratio"]} kat</div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="anomaly-box"><b>{item["description"]}</b> ({item["category"]}) — ₺{item["amount"]:,.2f} • {item["ratio"]} kat</div>',
+                    unsafe_allow_html=True,
+                )
         else:
             st.success("Olağandışı harcama sapması tespit edilmedi.")
         st.markdown("</div>", unsafe_allow_html=True)
 
-    st.markdown('<div class="panel-card"><div class="panel-title">Hedef & Birikim Süresi Hesaplayıcı</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">Hedef & Birikim Süresi Hesaplayıcı</div></div>',
+        unsafe_allow_html=True,
+    )
     with st.form("goal_simulator_form"):
         g_title = st.text_input("Hedef Adı", placeholder="Hedef adını girin")
         gc1, gc2, gc3 = st.columns(3)
@@ -1108,15 +1331,31 @@ elif selected_page == "Tahmin & Simülasyon":
         g_current = gc2.number_input("Mevcut Birikim (₺)", min_value=0.0, step=250.0, value=2500.0)
         g_extra = gc3.number_input("Aylık Ek Katkı (₺)", min_value=0.0, step=250.0, value=500.0)
         if st.form_submit_button("Süreyi Hesapla", width="stretch") and g_title:
-            g_data = local_goal_simulation(g_target, g_current, float(cashflow_data.get("total_income") or 20000.0), float(summary.get("projected_end_of_month", 0.0)), g_extra)
+            g_data = local_goal_simulation(
+                g_target,
+                g_current,
+                float(cashflow_data.get("total_income") or 20000.0),
+                float(summary.get("projected_end_of_month", 0.0)),
+                g_extra,
+            )
             st.progress(min(1.0, float(g_data["progress_percent"]) / 100.0))
             st.info(g_data["status_message"])
 
 elif selected_page == "Asistan & Rapor":
-    st.markdown('<div class="panel-card"><div class="panel-title">Finans Asistanı</div><div class="panel-desc">Harcama dağılımı ve tasarruf önerileri hakkında soru sorun</div></div>', unsafe_allow_html=True)
-    user_q = st.text_input("Soru", placeholder="Harcamalarınız veya tasarruf önerileri hakkında soru yazın")
+    st.markdown(
+        '<div class="panel-card"><div class="panel-title">Finans Asistanı</div><div class="panel-desc">Harcama dağılımı ve tasarruf önerileri hakkında soru sorun</div></div>',
+        unsafe_allow_html=True,
+    )
+    user_q = st.text_input(
+        "Soru", placeholder="Harcamalarınız veya tasarruf önerileri hakkında soru yazın"
+    )
     if st.button("Asistana Sor") and user_q:
-        ask_res = requests.post(f"{API_URL}/assistant/ask", json={"question": user_q, "expenses": expenses_list}, headers=get_headers(), timeout=20)
+        ask_res = requests.post(
+            f"{API_URL}/assistant/ask",
+            json={"question": user_q, "expenses": expenses_list},
+            headers=get_headers(),
+            timeout=20,
+        )
         if ask_res.status_code == 200:
             st.info(ask_res.json().get("answer", ""))
         else:
@@ -1125,7 +1364,10 @@ elif selected_page == "Asistan & Rapor":
 elif selected_page == "Hesap & Güvenlik":
     _, mid, _ = st.columns([0.5, 1.4, 0.5])
     with mid:
-        st.markdown('<div class="panel-card"><div class="panel-title">Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">Şifre Değiştir</div><div class="panel-desc">Hesap güvenliğiniz için şifrenizi güncelleyin</div>',
+            unsafe_allow_html=True,
+        )
         with st.form("change_password_form", clear_on_submit=True):
             old_pw = st.text_input("Mevcut Şifre", type="password")
             new_pw = st.text_input("Yeni Şifre", type="password")
@@ -1136,7 +1378,12 @@ elif selected_page == "Hesap & Güvenlik":
                 elif new_pw != new_pw2:
                     st.error("Yeni şifreler eşleşmiyor.")
                 else:
-                    pw_res = requests.put(f"{API_URL}/users/password", json={"current_password": old_pw, "new_password": new_pw}, headers=get_headers(), timeout=15)
+                    pw_res = requests.put(
+                        f"{API_URL}/users/password",
+                        json={"current_password": old_pw, "new_password": new_pw},
+                        headers=get_headers(),
+                        timeout=15,
+                    )
                     if pw_res.status_code == 200:
                         st.success("Şifre güncellendi.")
                     else:
@@ -1145,35 +1392,66 @@ elif selected_page == "Hesap & Güvenlik":
 
     b_col, m_col = st.columns(2)
     with b_col:
-        st.markdown('<div class="panel-card"><div class="panel-title">Bütçe & Demo Ayarları</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">Bütçe & Demo Ayarları</div></div>',
+            unsafe_allow_html=True,
+        )
         current_budget = float(user.get("monthly_budget", 15000.0))
-        new_budget = st.number_input("Aylık Bütçe Limiti (₺)", min_value=500.0, value=current_budget, step=500.0)
+        new_budget = st.number_input(
+            "Aylık Bütçe Limiti (₺)", min_value=500.0, value=current_budget, step=500.0
+        )
         if st.button("Bütçeyi Güncelle", width="stretch"):
-            res = requests.put(f"{API_URL}/users/budget", json={"monthly_budget": new_budget}, headers=get_headers(), timeout=15)
+            res = requests.put(
+                f"{API_URL}/users/budget",
+                json={"monthly_budget": new_budget},
+                headers=get_headers(),
+                timeout=15,
+            )
             if res.status_code == 200:
                 st.session_state.user_info["monthly_budget"] = new_budget
                 st.success("Bütçe güncellendi.")
                 st.rerun()
         if st.button("Demo Verisi Ekle (+45 Kayıt)", width="stretch"):
-            res = requests.post(f"{API_URL}/demo/seed", headers=get_headers(), timeout=20)
+            res = requests.post(
+                f"{API_URL}/demo/seed", headers=get_headers(), timeout=20
+            )
             if res.status_code == 200:
                 st.success("Demo verileri eklendi.")
                 st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
     with m_col:
-        st.markdown('<div class="panel-card"><div class="panel-title">E-posta Otomatik Ekstre (IMAP)</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="panel-card"><div class="panel-title">E-posta Otomatik Ekstre (IMAP)</div></div>',
+            unsafe_allow_html=True,
+        )
         if sync_bank_emails is None:
             st.warning("`email_ingest.py` bulunamadı.")
         else:
-            mail_user = st.text_input("Gmail Adresi", value=os.getenv("MAIL_USER", ""), placeholder="ornek@gmail.com", key="sb_mail_user")
+            mail_user = st.text_input(
+                "Gmail Adresi",
+                value=os.getenv("MAIL_USER", ""),
+                placeholder="ornek@gmail.com",
+                key="sb_mail_user",
+            )
             if mail_user.strip():
                 st.caption(f"Bağlantı: {mask_email(mail_user.strip())}")
-            mail_pass = st.text_input("Uygulama Şifresi", value=os.getenv("MAIL_PASS", ""), type="password", key="sb_mail_pass")
-            mail_days = st.number_input("Gün", min_value=1, max_value=365, value=30, key="sb_mail_days")
-            mail_max = st.number_input("Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max")
+            mail_pass = st.text_input(
+                "Uygulama Şifresi",
+                value=os.getenv("MAIL_PASS", ""),
+                type="password",
+                key="sb_mail_pass",
+            )
+            mail_days = st.number_input(
+                "Gün", min_value=1, max_value=365, value=30, key="sb_mail_days"
+            )
+            mail_max = st.number_input(
+                "Maks.", min_value=1, max_value=100, value=25, key="sb_mail_max"
+            )
             mail_subj = st.text_input("Konu Filtresi", value="Ekstre", key="sb_mail_subj")
-            push_api = st.checkbox("Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api")
+            push_api = st.checkbox(
+                "Yeni kayıtları Backend API'ye gönder", value=True, key="sb_mail_api"
+            )
             if st.button("E-postadan Ekstre Çek", width="stretch", key="sb_mail_btn"):
                 clean_user = mail_user.strip()
                 clean_pass = mail_pass.replace(" ", "").strip()
@@ -1182,8 +1460,16 @@ elif selected_page == "Hesap & Güvenlik":
                 else:
                     os.environ["MAIL_USER"] = clean_user
                     os.environ["MAIL_PASS"] = clean_pass
-                    added = sync_bank_emails(target_csv="data/transactions.csv", subject_filter=mail_subj.strip() or "Ekstre", days_back=int(mail_days), max_emails=int(mail_max), timeout=15)
-                    pushed = sync_csv_to_api("data/transactions.csv") if push_api else 0
+                    added = sync_bank_emails(
+                        target_csv="data/transactions.csv",
+                        subject_filter=mail_subj.strip() or "Ekstre",
+                        days_back=int(mail_days),
+                        max_emails=int(mail_max),
+                        timeout=15,
+                    )
+                    pushed = (
+                        sync_csv_to_api("data/transactions.csv") if push_api else 0
+                    )
                     st.success(f"{added} kayıt çekildi, {pushed} kayıt API'ye aktarıldı.")
                     st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
